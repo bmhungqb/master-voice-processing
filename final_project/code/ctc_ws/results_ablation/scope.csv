@@ -1,0 +1,6 @@
+exp,name,subset,model,utts,biasing,distractors,list_size,scope,groups,min_len,beam_threshold,context_score,ctc_ali_token_weight,sec_script,WER_is21,WER_refwords,U_WER_is21,U_WER_refwords,B_WER_is21,B_WER_refwords,false_alarms,FA_per_1k_words,rare_hit_rate,WER
+scope,speaker_no_biasing,test-clean,stt_en_fastconformer_ctc_large,2620,False,0,120.7,speaker,40,1,5.0,3.0,0.6,528.4,2.0731892878880096,52576,1.1684289223539464,46815,9.425446971011977,5761,5,0.1,0.9057,2.0731892878880096
+scope,speaker_N0,test-clean,stt_en_fastconformer_ctc_large,2620,True,0,120.7,speaker,40,1,5.0,3.0,0.6,524.9,1.616707242848448,52576,1.523016127309623,46815,2.3780593646936294,5761,119,2.26,0.9766,1.616707242848448
+scope,speaker_N100,test-clean,stt_en_fastconformer_ctc_large,2620,True,100,220.7,speaker,40,1,5.0,3.0,0.6,532.9,1.6338253195374315,52576,1.537968599807754,46815,2.412775559798646,5761,126,2.4,0.9762,1.6338253195374315
+scope,speaker_N1000,test-clean,stt_en_fastconformer_ctc_large,2620,True,1000,1120.7,speaker,40,1,5.0,3.0,0.6,539.9,1.7669659160073037,52576,1.6789490547901313,46815,2.482207950008679,5761,198,3.77,0.9755,1.7669659160073037
+scope,speaker_N5000,test-clean,stt_en_fastconformer_ctc_large,2620,True,5000,5120.7,speaker,40,1,5.0,3.0,0.6,538.7,2.0446591600730373,52576,1.9416853572572894,46815,2.881444193716369,5761,345,6.56,0.9715,2.0446591600730373

@@ -1,0 +1,15 @@
+name,context_biasing,beam_threshold,context_score,ctc_ali_token_weight,WER,CER,precision,recall,f1
+baseline_no_biasing,False,7.0,3.0,0.5,34.17,7.98,1.0,0.0667,0.125
+ctcws_default,True,7.0,3.0,0.5,17.09,4.43,1.0,0.7,0.8235
+sweep_context_score_1.0,True,7.0,1.0,0.5,29.65,7.27,1.0,0.2333,0.3784
+sweep_context_score_2.0,True,7.0,2.0,0.5,23.62,5.85,1.0,0.5,0.6667
+sweep_context_score_4.0,True,7.0,4.0,0.5,14.57,3.99,1.0,0.8333,0.9091
+sweep_context_score_5.0,True,7.0,5.0,0.5,10.05,3.19,1.0,0.9,0.9474
+sweep_beam_threshold_4.0,True,4.0,3.0,0.5,19.6,5.23,1.0,0.6333,0.7755
+sweep_beam_threshold_5.0,True,5.0,3.0,0.5,17.59,4.52,1.0,0.7,0.8235
+sweep_beam_threshold_6.0,True,6.0,3.0,0.5,17.09,4.43,1.0,0.7,0.8235
+sweep_beam_threshold_8.0,True,8.0,3.0,0.5,17.09,4.43,1.0,0.7,0.8235
+sweep_ctc_ali_token_weight_0.1,True,7.0,3.0,0.1,16.08,3.99,1.0,0.7667,0.8679
+sweep_ctc_ali_token_weight_0.3,True,7.0,3.0,0.3,16.08,3.99,1.0,0.7667,0.8679
+sweep_ctc_ali_token_weight_0.7,True,7.0,3.0,0.7,17.09,4.43,1.0,0.7,0.8235
+sweep_ctc_ali_token_weight_1.0,True,7.0,3.0,1.0,19.6,5.14,1.0,0.6333,0.7755
