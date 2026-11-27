@@ -44,3 +44,7 @@ Run environment: `results/env.txt`. Per-run logs and prediction manifests: `resu
   Precision is 1.0 everywhere, so false alarms are not stressed; larger lists with distractors are still to do.
 - The tutorial manifest uses relative audio paths; `run_demo.py` rewrites them to absolute paths.
 - The paper's LibriSpeech (rare-word lists with 100/500/1000 distractors) evaluation is not reproduced yet; it needs a manifest built from `is21_deep_bias` and the same NeMo script.
+
+## Improvement: CTC-WS+
+
+A training-free post-filter (stem / insertion guard) on the official spotter output lowers WER vs the default CTC-WS by about 2.5 points on LibriSpeech (significant, paired bootstrap) and is below greedy WER. See `ctcws_plus.md`; code `ctcws_plus.py`; results `results_plus/`.

@@ -54,7 +54,7 @@ def get_cache(d, cache_dir, model, bs=64):
     meta = cache_dir / "greedy.json"
     if meta.exists(): return json.load(open(meta))
     import torch
-    model.eval()
+    model.to("cuda" if torch.cuda.is_available() else "cpu").eval()   # run() moves it back to CPU before forking workers
     with torch.no_grad():
         hyps = model.transcribe([r["audio"] for r in d.rows], batch_size=bs, return_hypotheses=True)
     out = {}

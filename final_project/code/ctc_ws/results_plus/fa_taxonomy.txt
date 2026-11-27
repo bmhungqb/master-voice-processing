@@ -1,0 +1,21 @@
+test-clean_N1000_base_default 1155
+   508 prefix/inflection variant [('coast', 'coasts'), ('comfort', 'comforts'), ('province', 'provinces'), ('cast', 'casts')]
+   324 insertion (no greedy word replaced) [('', 'mo'), ('', 'ex'), ('', 'w'), ('', 'pro')]
+   309 other substitution [('sleep', 'sleeve'), ('impossible', 'impossibility'), ('celebrated', 'celebration'), ('acknowledge that', 'acknowledges')]
+   14 same word, apostrophe only [('hearts', "heart's"), ('to night', 'tonight'), ("queen's", 'queens'), ('any more', 'anymore')]
+test-clean_N1000_guard_only 66
+   44 other substitution [('watry', 'watery'), ('magnificent dias', 'magnificence'), ('zeal', 'l'), ('inquired louis', 'enquired')]
+   14 prefix/inflection variant [('chapter', 'chapters'), ('holy', 'ho'), ("solon's", 'solon'), ('swoons', 'swoon')]
+   8 same word, apostrophe only [('hearts', "heart's"), ('court yard', 'courtyard'), ('to night', 'tonight'), ('north west', 'northwest')]
+test-other_N1000_base_default 676
+   266 prefix/inflection variant [('fanny', 'fan'), ('familiar', 'familiarity'), ('charm', 'charmed'), ('wish', 'w')]
+   235 insertion (no greedy word replaced) [('', 'ho'), ('', 'un'), ('', 'w'), ('', 'w')]
+   159 other substitution [('virtue', 'virtuous'), ('blessing his', 'blessings'), ('charming', 'charmed'), ('sighing', 'signing')]
+   16 same word, apostrophe only [("queen's", 'queens'), ('to night', 'tonight'), ('to night', 'tonight'), ('to night', 'tonight')]
+test-other_N1000_guard_only 75
+   51 other substitution [('sighing', 'signing'), ('fauvent', 'proven'), ('unrewarded', 'rewarded'), ("sco'tch", 'scorched')]
+   16 prefix/inflection variant [('befel', 'befell'), ('fanny', 'fan'), ('court yard entirely', 'courtyard'), ('rascals', 'rascal')]
+   5 same word, apostrophe only [('to night', 'tonight'), ('sisters', "sister's"), ('a while', 'awhile'), ('on to', 'onto')]
+   3 insertion (no greedy word replaced) [('', 'w'), ('', 'mo'), ('', 'ho')]
+
+
