@@ -89,3 +89,63 @@ Cấu hình: `configs_tune.json`, `configs_tune2.json`, `configs_tune3.json`, `c
 Mỗi lần chạy (một cấu hình) mất vài giây sau khi cache logprob đã có (lần đầu cho mỗi tập mất khoảng 1 phút trên GPU). `analyze_fa.py` và `bootstrap_wer.py` đọc `runs/eval/*/preds.json` trên máy đã chạy; các file preds không được commit (nặng).
 
 Lưu ý khi chạy trên molab: sandbox có thể bị tắt, nên tải CSV về ngay sau mỗi bước.
+
+---
+
+# Phần 2: CTC-WS+V, bộ kiểm chứng học được (robust hơn luật cứng)
+
+Luật cứng ở phần 1 loại luôn những biến thể hình thái đúng nên B-WER còn cao. Ở phần này luật được thay bằng một bộ phân loại nhỏ, và bằng chứng được mở rộng.
+Code: `ctcws_verifier.py`; kết quả: `results_v/` (`tables.md`, `figures/frontier_verifier.png`, `bootstrap_v.txt`); cấu hình: `configs_v_*.json`.
+
+## 7. Phương pháp
+
+1. Chạy **spotter chính thức** với `context_score=4, ali=1.0` (nhiều ứng viên, recall cao).
+2. Mỗi từ spotter tìm được được một bộ phân loại (`HistGradientBoostingClassifier`, độ sâu 4, 300 cây) cho điểm "từ này có thật trong câu", dựa trên 20 đặc trưng: biên điểm âm học so với các từ greedy bị thay (tổng và theo token), độ tin cậy của từ greedy, tần suất từ (đếm từ `all_words.count.txt` của is21), độ dài, thời lượng, quan hệ biến thể (bằng/dài hơn/ngắn hơn/khác/không chồng), độ giống chữ, số từ spotter trong câu.
+3. Giữ từ nếu xác suất ≥ τ (hoặc nếu nó trùng đúng từ greedy), rồi gọi `merge_alignment_with_ws_hyps` của NeMo như cũ.
+
+Huấn luyện: **chỉ dùng dev-clean + dev-other** (5567 câu, nhãn lấy từ transcript, không cần danh sách từ hiếm của tập test; từ hiếm = ngoài 5000 từ phổ biến nhất như is21; danh sách = từ hiếm của tập + N = 1000 hoặc 5000 từ gây nhiễu). 10208 từ spotter (chỉ những từ khác từ greedy; chỉ khoảng 22–25% là đúng). Kiểm tra chéo miền: huấn luyện dev-clean, thử dev-other: AUC 0.947; ngược lại: AUC 0.979 (`results_v/train_log_cs4.0_ali1.0.txt`).
+Test-clean và test-other **toàn bộ** là tập chưa từng dùng (không còn chia speaker). **Điểm vận hành chính được cố định trước khi chạy test: `cs=4, ali=1.0, τ=0.5`**; việc quét τ và các cấu hình khác chỉ để vẽ đường biên và kiểm tra độ bền.
+
+## 8. Kết quả (toàn bộ tập, N=1000, seed 0; `results_v/tables.md`)
+
+| Hệ thống | test-clean WER | B-WER | báo động giả | test-other WER | B-WER | báo động giả |
+|---|---|---|---|---|---|---|
+| greedy (không biasing) | 2.07 | 9.43 | 36 | 4.24 | 19.59 | 65 |
+| CTC-WS mặc định | 4.22 | 3.11 | 1482 | 6.46 | 7.48 | 2039 |
+| CTC-WS chỉnh (`cs=1, ali=1.0`) | 2.17 | 9.11 | 61 | 4.25 | 18.56 | 103 |
+| CTC-WS+ luật cứng (phần 1) | 1.78 | 5.29 | 77 | 3.62 | 11.61 | 185 |
+| **CTC-WS+V (τ=0.5)** | **1.69** | **4.25** | 98 | **3.38** | **9.72** | 166 |
+
+So với greedy: WER giảm 18% (test-clean) và 20% (test-other); so với CTC-WS mặc định: WER giảm 60% và 48%.
+Bootstrap theo cặp (`bootstrap_v.txt`, 1000 lần theo câu, khoảng tin cậy 95%): hiệu WER (hệ thống khác trừ CTC-WS+V), test-clean: mặc định +2.53 [2.38, 2.68], chỉnh +0.48 [0.39, 0.57], greedy +0.38 [0.29, 0.47], luật cứng +0.09 [0.02, 0.15]; test-other: +3.08, +0.87, +0.86, +0.25 (mọi khoảng đều dương).
+Sai số trên từ hiếm (đo bằng căn chỉnh `kaldialign`, thay thế hoặc xoá/ số từ hiếm): CTC-WS+V tốt hơn luật cứng (+1.05 [0.64, 1.47] và +1.88 [1.35, 2.45]) và hơn nhiều so với greedy, nhưng **vẫn kém CTC-WS mặc định** (−1.15 [−1.50, −0.79] và −2.26 [−2.76, −1.77]).
+
+Đường biên (`figures/frontier_verifier.png`, quét `cs` cho bản chính thức và luật cứng, quét τ ∈ [0.2, 0.9] cho bộ kiểm chứng): đường của CTC-WS+V nằm dưới và bên trái hai đường còn lại ở mọi điểm vận hành. Ví dụ test-clean ở B-WER ≈ 4: CTC-WS+V đạt WER ≈ 1.7, còn bản chính thức và luật cứng ≥ 2.3. τ=0.2 cho B-WER 3.77 với WER 1.70 (test-clean).
+
+## 9. Độ bền
+
+- **Seed của từ gây nhiễu** (3 seed, N=1000): WER của CTC-WS+V 1.69 / 1.70 / 1.70 (test-clean), 3.38 / 3.35 / 3.36 (test-other); B-WER 4.25–4.27 và 9.53–9.72. Thay đổi rất nhỏ so với khoảng cách giữa các hệ thống.
+- **Kích thước danh sách** (N = 0 / 1000 / 5000 / 10000, bộ kiểm chứng huấn luyện với N ≤ 5000): WER test-clean 1.69 / 1.69 / 1.75 / 1.81 (CTC-WS mặc định: 4.10 / 4.22 / 4.34 / 4.52); test-other 3.33 / 3.38 / 3.46 / 3.56 (mặc định: 6.36 / 6.46 / 6.69 / 6.92).
+- **Chuyển sang model khác không huấn luyện lại** (nhánh CTC của FastConformer hybrid, bộ kiểm chứng huấn luyện trên model CTC large): test-clean WER 2.77 (greedy) / 5.05 (mặc định) / 2.40 (luật cứng) / **2.33** (τ=0.5), B-WER 11.89 / 4.18 / 6.77 / 5.64; test-other 6.26 / 8.60 / 5.54 / **5.29**, B-WER 24.67 / 10.86 / 15.63 / 13.59.
+- **Miền nhiễu**: lợi ích giữ nguyên (và lớn hơn về B-WER) trên test-other.
+- **Chọn spotter**: `cs=5, ali=0.6` làm bộ sinh ứng viên cho kết quả kém hơn (test-clean WER 1.79, B-WER 4.86 ở τ=0.5); giữ `cs=4, ali=1.0`.
+
+## 10. Hạn chế (nói thẳng)
+
+- **Chưa vượt CTC-WS mặc định ở B-WER / sai số từ hiếm** (4.25 so với 3.11 trên test-clean; 9.72 so với 7.48 trên test-other). Hai thứ này đổi chỗ cho nhau qua τ và `cs`: bản mặc định có B-WER thấp nhờ chèn quá nhiều, WER tổng cao gấp đôi. Nếu chỉ tính B-WER thì bản mặc định vẫn tốt hơn.
+- **Danh sách rất lớn**: ở N = 10000–20000 từ gây nhiễu (danh sách 15–25 nghìn từ), lợi thế về WER so với luật cứng biến mất (test-clean 1.83 và 1.89 so với 1.82 và 1.86; test-other 3.59 và 3.69 so với 3.66 và 3.68), dù bộ kiểm chứng được huấn luyện lại với N lên tới 10000. Lợi thế về B-WER vẫn còn (4.86 và 5.22 so với 5.50 và 5.68). Lợi thế WER rõ ở cỡ danh sách thực tế (đến vài nghìn từ).
+- Báo động giả của CTC-WS+V (98) cao hơn luật cứng (77): bộ kiểm chứng chấp nhận nhiều từ hơn để đổi lấy recall.
+- Chỉ LibriSpeech, tiếng Anh, hai model âm học (cùng họ FastConformer). Bộ kiểm chứng có đặc trưng tần suất từ của kho LibriSpeech nên có thể cần tính lại ở miền khác. Danh sách chứa từ đích lấy từ transcript, dùng chung cho mọi hệ thống nên so sánh tương đối vẫn công bằng, nhưng B-WER tuyệt đối lạc quan.
+- "Sai số từ hiếm" trong bootstrap là chỉ số thay thế tính theo từng câu, không trùng chính xác B-WER của `score.py` (chỉ có dạng tổng hợp).
+
+## 11. Chạy lại
+
+```bash
+python ctcws_verifier.py extract --work work --out results_v --cs 4 --ali 1.0     # dev-clean/dev-other, tải ~650 MB
+python ctcws_verifier.py train   --out results_v --cs 4 --ali 1.0                 # kiểm tra chéo + lưu verifier_cs4.0_ali1.0.joblib
+python ctcws_verifier.py eval    --work work --out results_v --configs configs_v_eval.json
+python ctcws_verifier.py eval    --work work --out results_v --configs configs_v_front.json     # đường biên
+python ctcws_verifier.py eval    --model hybrid --work work --out results_v --configs configs_v_hybrid.json
+python make_report_v.py results_v && python bootstrap_v.py results_v/runs/v work results_v/bootstrap_v.txt
+```
+(`bootstrap_v.py` cần `runs/v/*/preds.json`, không được commit vì nặng; file kết quả `bootstrap_v.txt` đã có.)

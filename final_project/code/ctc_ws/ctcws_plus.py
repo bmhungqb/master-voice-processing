@@ -54,7 +54,8 @@ def get_cache(d, cache_dir, model, bs=64):
     meta = cache_dir / "greedy.json"
     if meta.exists(): return json.load(open(meta))
     import torch
-    model.to("cuda" if torch.cuda.is_available() else "cpu").eval()   # run() moves it back to CPU before forking workers
+    model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
+    if hasattr(model, "ctc_decoder"): model.change_decoding_strategy(decoder_type="ctc")   # hybrid transducer-CTC: use its CTC head   # run() moves it back to CPU before forking workers
     with torch.no_grad():
         hyps = model.transcribe([r["audio"] for r in d.rows], batch_size=bs, return_hypotheses=True)
     out = {}
@@ -130,7 +131,7 @@ def run(cfg, d, model, cache_dir, out, procs):
     rows = split_rows(d.rows, cfg["split"]); dd = sub_data(d, rows, cfg["split"])
     greedy = get_cache(d, cache_dir, model); model.to("cpu")
     words = d.biasing_list(cfg["n"], cfg["minlen"], True)
-    blank = model.decoding.blank_id
+    blank = model.decoder.blank_idx if hasattr(model, "ctc_decoder") else model.decoding.blank_id
     G.update(cfg=cfg, model=model, cache=Path(cache_dir), greedy=greedy, words=words, blank=blank,
              tok={w: [model.tokenizer.text_to_ids(w)] for w in words})
     if not cfg["hgf"]:

@@ -48,3 +48,5 @@ Run environment: `results/env.txt`. Per-run logs and prediction manifests: `resu
 ## Improvement: CTC-WS+
 
 A training-free post-filter (stem / insertion guard) on the official spotter output lowers WER vs the default CTC-WS by about 2.5 points on LibriSpeech (significant, paired bootstrap) and is below greedy WER. See `ctcws_plus.md`; code `ctcws_plus.py`; results `results_plus/`.
+
+A learned verifier (CTC-WS+V, gradient boosting trained on dev-clean/dev-other, no ASR training) lowers WER by ~18-20% vs greedy and ~50-60% vs the default CTC-WS on the full test-clean / test-other, and transfers zero-shot to a second acoustic model. Its rare-word error stays above the default CTC-WS (a trade-off). See `ctcws_plus.md` part 2.
