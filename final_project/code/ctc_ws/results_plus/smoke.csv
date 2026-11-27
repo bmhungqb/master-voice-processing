@@ -1,0 +1,3 @@
+exp,name,subset,split,n,minlen,hgf,th_long,th_short,short_len,win,cs,ali,beam,WER_is21,WER_refwords,U_WER_is21,U_WER_refwords,B_WER_is21,B_WER_refwords,false_alarms,FA_per_1k_words,rare_hit_rate,utts,list_size,cands_per_utt,cand_recall,sec
+smoke,base,test-clean,all,1000,1,False,85.0,100.0,5,3,3.0,0.6,5.0,2.659846547314578,5865,2.635658914728682,5160,2.8368794326241136,705,61,10.4,0.9716,300,1655,1655.0,1.0,1.4
+smoke,hgf,test-clean,all,1000,1,True,85.0,100.0,5,3,3.0,0.6,5.0,2.216538789428815,5865,1.821705426356589,5160,5.1063829787234045,705,19,3.24,0.9489,300,1655,2.9,0.9546,1.6
