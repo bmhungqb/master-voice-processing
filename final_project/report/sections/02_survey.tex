@@ -93,9 +93,72 @@ We survey two A-ranked Interspeech papers and one recent preprint.
 \paperbox{CopyNE~\cite{lin2024copyne}}
   {ACL 2024 (A*), \todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{candidate for demo/ablation}}
 
-\subsection{Group C: Post-recognition Correction}
-\paperbox{CTC-based Word Spotter~\cite{andrusenko2024ctcws}}
-  {Interspeech 2024, \todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{candidate for demo/ablation}}
+\subsection{Group C: Post-recognition Correction}\label{sec:group-c}
+In a GTC tutorial clip, greedy ASR wrote \emph{pie torch} for \emph{pytorch}.
+All three Group C methods revise a first-pass transcript. The unit of correction ranges
+from a time-aligned word to a marked entity span or a complete utterance.
+
+\begingroup
+% Keep each paper's evidence and trade-offs together within the Group C survey.
+\renewcommand{\paperbox}[8]{%
+  \subsubsection{#1}
+  \noindent\emph{#2}\par\nopagebreak[3]
+  \noindent\textbf{Method.} #3 #4\par
+  \noindent\textbf{Evidence.} #5\par
+  \noindent\textbf{Strength and limit.} #6 #7\par
+  \noindent\textbf{Project relevance.} #8\par
+}
+\paperbox{CTC-based Word Spotter (CTC-WS)~\cite{andrusenko2024ctcws}}
+  {Andrusenko et al., Interspeech 2024 (A), pp.~757--761.}
+  {Find a listed word in the audio and replace the transcript at that time.}
+  {Search a graph of list entries against frame-level CTC scores. A token bonus favours
+   matching paths. Compare each completed match with the overlapping greedy words before merging.}
+  {On GTC with a 100-entry list (Tables 1 and 2), CTC-WS lowered greedy WER from \authorrep{14.02\%} to
+   \authorrep{10.48\%}, and raised phrase F1 from \authorrep{0.32} to \authorrep{0.87}.}
+  {A new vocabulary needs no ASR retraining.}
+  {Requires CTC scores. A similar-sounding entry can displace a correct word.}
+  {The released NeMo implementation lets us test how list scope and search bonuses
+   affect rare and ordinary words (Section~\ref{sec:ctc-ablation}).}
+
+\paperbox{Generative Annotation for ASR Named Entity Correction~\cite{luo2025genannotation}}
+  {Luo et al., EMNLP 2025 (A*), pp.~20824--20835.}
+  {Retrieve a name by sound, then identify which words in the transcript it should replace.}
+  {Index synthesized pronunciations. A trained decoder uses the audio, retrieved names
+   and transcript to mark the mistaken span or return an empty match.}
+  {On the Mandarin AISHELL test set, Whisper-large-v2 had \authorrep{15.41\%}
+   named-entity character error rate (NE-CER). With sound-based retrieval and generative annotation (SS+GL, Table 2), it reached \authorrep{7.41\%}.}
+  {Can recover an English name written as Chinese characters, as in the paper's
+   \emph{Midjourney} example.}
+  {Needs labelled training pairs and a pronunciation index. A missed candidate cannot be restored.}
+  {The decoder can leave an unlikely candidate unused. Section~\ref{sec:analysis}
+   tests a similar acceptance decision on CTC-WS detections.}
+
+\paperbox{DARAG: Failing Forward~\cite{ghosh2025darag}}
+  {Ghosh et al., Findings of ACL 2025, pp.~2466--2482.}
+  {Generate a corrected utterance from several ASR hypotheses and retrieved names.}
+  {During training, synthesize speech from generated transcripts and decode it with ASR.
+   This produces examples of recognition errors paired with a known target.
+   At inference, retrieve candidate names from an entity store and supply them with
+   the N-best hypotheses to the trained language model.}
+  {On in-domain VoxPopuli (Table~3), WER was \authorrep{10.1\%} for ASR alone,
+   \authorrep{9.4\%} with DARAG trained and run without retrieval, and
+   \authorrep{8.6\%} with full DARAG.}
+  {The alternatives preserve clues lost in the top transcript, and retrieval can supply
+   the spelling of an unfamiliar name.}
+  {Synthetic errors must resemble deployment errors. Generating the whole utterance
+   also gives the corrector scope to change words outside the entity.}
+  {This motivates checking ordinary-word errors when reporting gains on target words.}
+
+\paragraph{Choosing the unit of correction.}
+DARAG can revise words anywhere in the utterance.
+CTC-WS locates an edit in time using acoustic scores. Generative annotation locates it
+in the transcript after retrieving a candidate. Both can introduce an error when the
+original words are correct. On AISHELL, the character error rate outside names moved
+from \authorrep{10.00\%} to \authorrep{10.01\%} with SS+GL~\cite{luo2025genannotation}.
+This distinction motivates reporting errors on ordinary words alongside target-word
+errors in our ablation. GTC WER counts errors across all words, whereas AISHELL NE-CER
+counts character errors within names, so their reductions cannot rank the two methods.
+\endgroup
 
 \subsection{Group D: Bias Retrieval}
 
@@ -294,15 +357,26 @@ it is a two-pass pipeline, and it is tested only up to 4k keywords.
 In addition, on the Names set it only matches the best phonetic baseline in recall, and Vietnamese is not evaluated, so its subword tokenization may behave differently, as the authors observe for Hindi.
 
 \subsection{Comparison}
+Table~\ref{tab:survey} compares when the vocabulary enters recognition. GTC word error
+and AISHELL named-entity character error use different corpora and scoring units.
 \begin{table}[h]
 \centering\small
-\begin{tabularx}{\textwidth}{@{}l l l X X X@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l c l >{\raggedright\arraybackslash}p{.13\linewidth}
+  >{\raggedright\arraybackslash}p{.15\linewidth} >{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Paper} & \textbf{Group} & \textbf{Venue/Year} & \textbf{Needs training?} & \textbf{Streaming?} & \textbf{Main pros/cons} \\
 \midrule
-Zhao et al.~\cite{zhao2019} & A & Interspeech 2019 & No (FST built per list) & \todo{check in PDF} & Simple, model-agnostic; needs tuned $\lambda$ and context prefixes \\
+Zhao et al.~\cite{zhao2019} & A & Interspeech 2019 & No (FST built per list) & Not specified & Simple, model-agnostic; needs tuned $\lambda$ and context prefixes \\
 Le et al.~\cite{le2021triebias} & A & Interspeech 2021 & Deep biasing: yes; WFST: no & Yes & Strong and small, but deep biasing degrades on long lists \\
-\todo{} & & & & & \\
+CopyNE~\cite{lin2024copyne} & B & ACL 2024 & Yes & Not specified &
+  Copies complete names. Distractors can hurt accuracy. \\
+CTC-WS~\cite{andrusenko2024ctcws} & C & Interspeech 2024 & No & Offline merge &
+  Fast local edits. Needs a CTC head. \\
+Luo et al.~\cite{luo2025genannotation} & C & EMNLP 2025 & Yes & Per segment &
+  Handles changes of script. Needs an entity index. \\
+BR-ASR~\cite{gong2025brasr} & D & Interspeech 2025 & Yes & Per utterance &
+  Shortlists relevant names. Missing names cannot be passed to the recognizer. \\
 \bottomrule
 \end{tabularx}
 \caption{Comparison of the surveyed methods.}\label{tab:survey}
