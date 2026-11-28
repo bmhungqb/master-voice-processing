@@ -1,0 +1,8 @@
+test-clean greedy   minus ver_t0.5: WER diff +0.38 [95% CI +0.29, +0.47] | rare-word error diff +5.17 [+4.54, +5.80]
+test-clean default  minus ver_t0.5: WER diff +2.53 [95% CI +2.38, +2.68] | rare-word error diff -1.15 [-1.50, -0.79]
+test-clean tuned    minus ver_t0.5: WER diff +0.48 [95% CI +0.39, +0.57] | rare-word error diff +4.86 [+4.27, +5.49]
+test-clean guard    minus ver_t0.5: WER diff +0.09 [95% CI +0.02, +0.15] | rare-word error diff +1.05 [+0.64, +1.47]
+test-other greedy   minus ver_t0.5: WER diff +0.86 [95% CI +0.74, +0.98] | rare-word error diff +9.85 [+8.91, +10.78]
+test-other default  minus ver_t0.5: WER diff +3.08 [95% CI +2.90, +3.25] | rare-word error diff -2.26 [-2.76, -1.77]
+test-other tuned    minus ver_t0.5: WER diff +0.87 [95% CI +0.76, +0.98] | rare-word error diff +8.83 [+8.06, +9.68]
+test-other guard    minus ver_t0.5: WER diff +0.25 [95% CI +0.18, +0.33] | rare-word error diff +1.88 [+1.35, +2.45]

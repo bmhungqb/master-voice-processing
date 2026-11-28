@@ -1,0 +1,6 @@
+exp,name,subset,model,utts,biasing,distractors,list_size,min_len,WER,CER,precision,recall,f1,beam_threshold,context_score,ctc_ali_token_weight,sec_script,WER_is21,WER_refwords,U_WER_is21,U_WER_refwords,B_WER_is21,B_WER_refwords,false_alarms,FA_per_1k_words,rare_hit_rate
+other,no_biasing,test-other,stt_en_fastconformer_ctc_large,2939,False,0,3838,1,4.24,1.57,0.9942,0.8041,0.8891,5.0,3.0,0.6,37.6,4.237433849798445,52343,2.4897325133530526,46993,19.588785046728972,5350,62,1.18,0.8041
+other,N0,test-other,stt_en_fastconformer_ctc_large,2939,True,0,3838,1,6.36,2.88,0.7255,0.9282,0.8144,5.0,3.0,0.6,50.5,6.359971724967999,52343,6.26476283701828,46993,7.196261682242991,5350,1989,38.0,0.9282
+other,N100,test-other,stt_en_fastconformer_ctc_large,2939,True,100,3938,1,6.37,2.88,0.7251,0.9282,0.8142,5.0,3.0,0.6,51.2,6.367613625508664,52343,6.273274743046837,46993,7.196261682242991,5350,1993,38.08,0.9282
+other,N1000,test-other,stt_en_fastconformer_ctc_large,2939,True,1000,4838,1,6.46,2.9,0.7203,0.9254,0.81,5.0,3.0,0.6,50.6,6.4574059568614715,52343,6.341369991275296,46993,7.4766355140186915,5350,2039,38.95,0.9254
+other,N5000,test-other,stt_en_fastconformer_ctc_large,2939,True,5000,8838,1,6.68,3.01,0.7091,0.9221,0.8017,5.0,3.0,0.6,52.7,6.684752497946239,52343,6.556295618496372,46993,7.813084112149533,5350,2165,41.36,0.9221

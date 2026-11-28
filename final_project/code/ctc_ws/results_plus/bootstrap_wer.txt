@@ -1,0 +1,8 @@
+test-clean WER(base_default) - WER(CTC-WS+): mean 2.46  95% CI [2.29, 2.63]  utts=2111
+test-clean WER(base_tuned) - WER(CTC-WS+): mean 0.41  95% CI [0.32, 0.50]  utts=2111
+test-clean WER(greedy) - WER(CTC-WS+): mean 0.31  95% CI [0.21, 0.41]  utts=2111
+test-other WER(base_default) - WER(CTC-WS+): mean 2.83  95% CI [2.66, 3.00]  utts=2939
+test-other WER(base_tuned) - WER(CTC-WS+): mean 0.62  95% CI [0.53, 0.72]  utts=2939
+test-other WER(greedy) - WER(CTC-WS+): mean 0.61  95% CI [0.51, 0.72]  utts=2939
+
+

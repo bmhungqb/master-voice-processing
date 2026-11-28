@@ -1,0 +1,213 @@
+Cloning into 'NeMo'...
+Note: switching to 'fd6a877539710e2b98f28c43272ff81312f83417'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+Downloading cpython-3.11.15-macos-aarch64-none (download) (25.8MiB)
+ Downloaded cpython-3.11.15-macos-aarch64-none (download)
+Using CPython 3.11.15
+Creating virtual environment at: venv
+Activate with: source venv/bin/activate
+Using Python 3.11.15 environment at: venv
+Resolved 11 packages in 410ms
+Downloading torch (132.1MiB)
+ Downloaded torch
+Prepared 4 packages in 4.71s
+Installed 11 packages in 382ms
+ + filelock==4.3.1
+ + fsspec==2026.9.0
+ + jinja2==3.1.6
+ + markupsafe==3.0.4
+ + mpmath==1.3.0
+ + networkx==3.6.1
+ + setuptools==84.2.1
+ + sympy==1.14.0
+ + torch==2.15.0
+ + torchaudio==2.11.1
+ + typing-extensions==4.16.0
+Using Python 3.11.15 environment at: venv
+Resolved 138 packages in 1.84s
+Downloading pyarrow (35.6MiB)
+Downloading transformers (12.9MiB)
+Downloading pillow (4.6MiB)
+Downloading grpcio (12.1MiB)
+Downloading cytoolz (1.1MiB)
+Downloading pandas (10.6MiB)
+Downloading scikit-learn (7.9MiB)
+Downloading onnx (9.3MiB)
+Downloading lxml (8.2MiB)
+Downloading llvmlite (38.7MiB)
+Downloading wandb (18.0MiB)
+Downloading nemo-toolkit (2.7MiB)
+Downloading scipy (19.4MiB)
+Downloading hf-xet (3.4MiB)
+Downloading numpy (5.2MiB)
+Downloading pydantic-core (2.0MiB)
+Downloading sentencepiece (1.4MiB)
+Downloading numba (2.6MiB)
+ Downloaded cytoolz
+ Downloaded sentencepiece
+ Downloaded pydantic-core
+ Downloaded numba
+ Downloaded nemo-toolkit
+ Downloaded hf-xet
+ Downloaded pillow
+ Downloaded numpy
+ Downloaded scikit-learn
+ Downloaded lxml
+ Downloaded onnx
+ Downloaded pandas
+ Downloaded grpcio
+ Downloaded transformers
+ Downloaded wandb
+ Downloaded scipy
+ Downloaded pyarrow
+ Downloaded llvmlite
+Prepared 91 packages in 5.15s
+Uninstalled 1 package in 4ms
+Installed 129 packages in 524ms
+ + absl-py==2.5.1
+ + aiohappyeyeballs==2.7.1
+ + aiohttp==3.14.5
+ + aiosignal==1.4.0
+ + aistore==2.2.0
+ + annotated-doc==0.0.7
+ + annotated-types==0.8.0
+ + antlr4-python3-runtime==4.9.3
+ + anyio==4.16.0
+ + attrs==26.1.0
+ + audioread==3.1.0
+ + braceexpand==0.1.7
+ + certifi==2026.11.20
+ + cffi==2.1.1
+ + charset-normalizer==3.5.3
+ + click==8.5.1
+ + cloudpickle==3.1.3
+ + colorama==0.4.6
+ + cwevals==0.0.1b3
+ + cytoolz==1.2.0
+ + datasets==5.2.0
+ + decorator==5.3.2
+ + dill==0.4.1
+ + distro==1.9.0
+ + einops==0.8.2
+ + frozenlist==1.8.0
+ - fsspec==2026.9.0
+ + fsspec==2025.12.0
+ + grpcio==1.85.4
+ + h11==0.16.0
+ + hf-xet==1.8.0
+ + httpcore==1.0.9
+ + httpcore2==2.16.2
+ + httpx==0.29.0
+ + httpx2==2.16.2
+ + huggingface-hub==2.5.0
+ + humanize==4.17.0
+ + hydra-core==1.3.2
+ + idna==3.20
+ + indic-numtowords==1.1.0
+ + intervaltree==3.2.1
+ + joblib==1.6.0
+ + kaldialign==0.12.0
+ + lazy-loader==0.6
+ + lhotse==1.33.0
+ + librosa==0.11.0
+ + lightning==2.4.0
+ + lightning-utilities==0.15.3
+ + llvmlite==0.50.0
+ + lxml==6.1.3
+ + markdown==3.11.4
+ + markdown-it-py==4.3.0
+ + mdurl==0.1.2
+ + ml-dtypes==0.7.0
+ + more-itertools==11.2.1
+ + msgpack==1.2.4
+ + msgspec==0.22.0
+ + multidict==7.2.1
+ + multiprocess==0.70.19
+ + narwhals==2.29.0
+ + nemo-toolkit==3.0.0
+ + numba==0.68.1
+ + numpy==2.4.6
+ + nv-one-logger-core==2.3.1
+ + nv-one-logger-pytorch-lightning-integration==2.3.1
+ + nv-one-logger-training-telemetry==2.3.1
+ + omegaconf==2.3.0
+ + onnx==1.23.2
+ + opentelemetry-api==1.45.2
+ + opentelemetry-exporter-otlp-proto-common==1.45.2
+ + opentelemetry-proto==1.45.2
+ + opentelemetry-sdk==1.45.2
+ + opentelemetry-semantic-conventions==0.66b2
+ + overrides==7.7.0
+ + packaging==24.2
+ + pandas==3.1.1
+ + pillow==13.0.0
+ + platformdirs==4.14.8
+ + pooch==1.9.0
+ + portalocker==4.4.2
+ + propcache==0.5.4
+ + protobuf==7.36.2
+ + pyarrow==26.0.1
+ + pycparser==3.12
+ + pydantic==2.14.4
+ + pydantic-core==2.50.5
+ + pygments==2.21.0
+ + python-dateutil==4.0.0
+ + pytorch-lightning==2.6.6
+ + pyyaml==6.0.4
+ + regex==2026.11.25
+ + requests==2.34.2
+ + rich==15.0.0
+ + sacrebleu==2.6.0
+ + safetensors==0.8.0
+ + scikit-learn==1.9.1
+ + scipy==1.17.1
+ + sentencepiece==0.2.3
+ + shellingham==1.5.4
+ + smart-open==10.0.0
+ + sniffio==1.3.1
+ + sortedcontainers==2.4.0
+ + soundfile==0.14.0
+ + soxr==1.1.0
+ + strenum==0.4.15
+ + tabulate==0.10.0
+ + tenacity==9.2.1
+ + tensorboard==2.21.0
+ + tensorboard-data-server==0.7.2
+ + text-unidecode==1.3
+ + text2num==3.1.0
+ + threadpoolctl==3.8.0
+ + tokenizers==0.23.3
+ + toml==0.10.2
+ + toolz==1.2.0
+ + torchmetrics==1.9.0
+ + tqdm==4.70.1
+ + transformers==5.24.1
+ + truststore==0.10.5
+ + typer==0.29.3
+ + typing-inspection==0.4.5
+ + tzdata==2026.6
+ + urllib3==2.8.0
+ + wandb==0.31.2
+ + webdataset==1.0.2
+ + werkzeug==3.1.9
+ + whisper-normalizer==1.0.1
+ + wrapt==2.5.2
+ + xxhash==4.1.0
+ + yarl==1.25.1
+nemo 3.0.0 torch 2.15.0 cuda False
+OK: NeMo v3.0.0 at fd6a877539710e2b98f28c43272ff81312f83417
