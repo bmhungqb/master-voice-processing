@@ -1,3 +1,11 @@
 work/
+ckpt/
+audio_cache/
 __pycache__/
-results/
+results/**/*.asr
+results/**/*.cer
+results/**/*.ne-cer
+results/**/*.stdout
+results/**/*.metrics.log
+results/**/*.text
+results/**/dummy_nodict.json

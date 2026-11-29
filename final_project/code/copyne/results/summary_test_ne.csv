@@ -1,0 +1,5 @@
+tag,manifest,mode,seed,copy_threshold,dict_size,CER,NE-CER,NE_exact_match,NE_utt_CER,NonNE_utt_CER,FA_count,FA_utts,FA_nonNE_count,FA_nonNE_utts,chars,entity_chars,NE_mentions,sents_per_s,wall_sec
+test-ne,test-ne,ctc_greedy_search,1,,1186,6.69,10.45,76.9,6.69,,18,18,,,35436,9728,3082,155.03,27.16
+test-ne,test-ne,attention_nodict,1,,1,8.69,18.61,65.02,8.69,,22,22,,,35436,9728,3082,26.16,97.18
+test-ne,test-ne,attention,1,,1186,5.21,6.47,84.3,5.21,,48,46,,,35436,9728,3082,26.67,102.11
+test-ne,test-ne,copy_attention,1,0.9,1186,4.66,2.5,94.52,4.66,,131,128,,,35436,9728,3082,24.33,107.13
