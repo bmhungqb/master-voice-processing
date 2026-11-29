@@ -175,7 +175,15 @@ Rank: Q1 theo Scimago cho journal; CORE2023 cho hội nghị (với Industry/Fin
 | Paper | Năm | Venue / trạng thái | Rank | Link | Public source code |
 |---|---|---|---|---|---|
 | Listen, Adapt, Better WER: Source-free Single-utterance Test-time Adaptation (SUTA) | 2022 | Interspeech 2022 | A | [arXiv 2203.14222](https://arxiv.org/abs/2203.14222) | [SUTA](https://github.com/DanielLin94144/Test-time-adaptation-ASR-SUTA) |
+| SGEM: Sequential-level Generalized Entropy Minimization (Kim et al.) | 2023 | Interspeech 2023, pp. 3367-3371, DOI 10.21437/Interspeech.2023-1282 | A | [arXiv 2306.01981](https://arxiv.org/abs/2306.01981) | [SGEM](https://github.com/drumpt/SGEM) |
+| LI-TTA: Language Informed Test-Time Adaptation for ASR | 2024 | Interspeech 2024 | A | [arXiv 2408.05769](https://arxiv.org/abs/2408.05769) | [LiTTA](https://github.com/EsYoon7/LiTTA) |
+| Dynamic SUTA: Continual Test-time Adaptation for E2E ASR on Noisy Speech (Lin et al.) | 2024 | EMNLP 2024 (main), pp. 20003-20015 | A* | [arXiv 2406.11064](https://arxiv.org/abs/2406.11064) | [Dynamic-SUTA](https://github.com/hhhaaahhhaa/Dynamic-SUTA) |
+| DMSUTA: Dynamic Model-Bank Test-Time Adaptation for ASR (Wang et al.) | 2025 | EMNLP 2025 (main), pp. 21831-21841, DOI 10.18653/v1/2025.emnlp-main.1107 | A* | [ACL Anthology](https://aclanthology.org/2025.emnlp-main.1107/) | Not checked |
+| SUTA-LM: Bridging Test-Time Adaptation and LM Rescoring (Huang et al.) | 2025 | arXiv preprint (chưa xác minh venue) | n/a | [arXiv 2506.11121](https://arxiv.org/abs/2506.11121) | [ASR-TTA](https://github.com/hhhaaahhhaa/ASR-TTA) |
+| ASR-TRA: Test-Time RL with Audio-Text Semantic Rewards (Fang et al.) | 2026 | AAAI-26 (main) | A* | [arXiv 2603.05231](https://arxiv.org/abs/2603.05231) | Not checked |
 | ViMedCSS (benchmark tiếng Việt) | 2026 | LREC 2026 (main), pp. 5657-5665 | B | [ACL Anthology](https://aclanthology.org/2026.lrec-1.445/) | Data only: [ViMedCSS (HF)](https://huggingface.co/datasets/tensorxt/ViMedCSS) |
+
+**Lưu ý về phạm vi D2.** Các paper TTA ở trên (SUTA → ASR-TRA) thích nghi với *miền âm thanh* (nhiễu, giọng vùng miền) bằng entropy hoặc reward, **không nhận danh sách từ/thực thể**. Vì vậy chúng không giải trực tiếp bài toán bias list; chỉ gần với đề tài ở loại ngữ cảnh "chính câu đang nhận dạng" (mục 2). LI-TTA và SUTA-LM thêm tín hiệu ngôn ngữ (LM) nên là cầu nối gần nhất. Nếu chọn D2, cần nêu rõ cách nối TTA với từ hiếm/thực thể, hoặc dùng TTA như bước phụ cho A/B/C.
 
 ## 6. Tình hình ở Việt Nam
 
