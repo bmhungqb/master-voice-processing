@@ -1,10 +1,109 @@
 \section{In-depth Analysis and Proposed Improvement}\label{sec:analysis}
 
+We analyse CTC-WS~\cite{andrusenko2024ctcws} in depth and propose CTC-WS+VR (\emph{verify-then-resolve}). Nothing is
+retrained on the acoustic side: the model (\texttt{stt\_en\_fastconformer\_ctc\_large}), the spotter
+(\texttt{run\_word\_spotter}) and the merge step (\texttt{merge\_alignment\_with\_ws\_hyps}) are the official NeMo v3.0.0
+code. All numbers in this section are from our own runs on the full LibriSpeech test sets with the is21 protocol (list = all
+rare words of the set + 1000 random distractors, seed 0) unless stated otherwise. Code, configurations and raw results are in
+\texttt{code/ctc\_ws/} (\texttt{ctcws\_plus.md}, \texttt{results\_vr/}).
+
 \subsection{Analyzed solution}
-\todo{Choose one solution; describe the mechanism and equations in detail.}
+CTC-WS runs a token-passing search over the CTC log-probabilities with a prefix tree built from the bias list. Each non-blank
+token that follows the tree gains a bonus $w_{cs}$ (\texttt{context\_score}); a word is \emph{spotted} when a token reaches the
+end state of the tree. Overlapping spotted words are then resolved by their spotter score (\texttt{find\_best\_hyps}), and a
+spotted word $h$ is kept only if its score beats the greedy CTC words it overlaps,
+\begin{equation}\label{eq:wsfilter}
+  s(h) \ge \sum_{g \in \mathrm{ov}(h)} \Big(\sum_{t \in g} \log p_t + w_{ali}\Big),
+\end{equation}
+where $\mathrm{ov}(h)$ are the words of the greedy alignment that overlap $h$, $\log p_t$ the log-probabilities of their tokens
+and $w_{ali}$ a per-token weight (\texttt{ctc\_ali\_token\_weight}). Kept words replace the greedy words in the final text.
 
 \subsection{Strengths and weaknesses}
-\todo{Based on the ablation results and the survey.}
+\textbf{Strengths.} No training, works with any CTC model, fast, and very effective on rare words: with the default parameters
+($w_{cs}{=}3$, $w_{ali}{=}0.6$) B-WER drops from \ours{9.43} (greedy) to \ours{3.11} on test-clean and from \ours{19.59} to
+\ours{7.48} on test-other.
 
-\subsection{Proposed improvement}
-\todo{Idea, why it should help, (if any) preliminary experiment.}
+\textbf{Weaknesses.} The same run \emph{doubles} the overall WER (test-clean \ours{2.07}$\to$\ours{4.22}, test-other
+\ours{4.24}$\to$\ours{6.46}) because of false alarms (\ours{1482} and \ours{2039} list words inserted where the reference has
+another word). On test-clean, 44\% of the words changed wrongly are prefix or inflection variants of the correct word
+(coast$\to$coasts, comfort$\to$comforts) and 28\% are short list fragments inserted where nothing was said; the rest are other
+substitutions. The ablation study (Section~\ref{sec:exp}) shows the root cause: the decision in Eq.~\eqref{eq:wsfilter}
+only asks whether the spotter path reaches the end of a list word, not whether that word is a better reading of the segment than
+the greedy word, so $w_{cs}$ trades B-WER against U-WER and no setting improves both.
+
+\subsection{Proposed improvement: CTC-WS+VR}
+\paragraph{Step 1: a learned verifier.} Instead of Eq.~\eqref{eq:wsfilter} we accept or reject each spotted word with a
+gradient-boosting classifier. Its features describe (i) the spotter and greedy scores (margin, per-token scores, length, word
+frequency, spelling similarity and prefix relation to the replaced greedy words), (ii) the full-sum CTC likelihood
+$\log P(\text{word}\mid x_{l:r})$ of the list word and of the greedy words over the same frame window, and (iii) language-model
+context, $\log P_{LM}(\text{sentence with the list word}) - \log P_{LM}(\text{greedy sentence})$, with the official LibriSpeech
+4-gram LM (its training corpus excludes the dev/test books). Labels come from the reference text only (is the word in the
+utterance). The classifier is trained on dev-clean, dev-other and train-clean-100.
+
+\paragraph{Step 2: verify, then resolve.} An oracle analysis (labels instead of the classifier) showed that the verifier, not
+the spotter, is the bottleneck, but also that raising $w_{cs}$ makes even the \emph{oracle} worse. The reason is in the NeMo code:
+overlapping candidates are resolved by spotter score \emph{before} any verification, so a wrong high-scoring word removes the
+right one and a verifier can only reject. CTC-WS+VR therefore takes \emph{all} spotter candidates (one per word and region,
+about 5 per utterance), scores each with the verifier, and resolves overlaps by verifier probability $p$: candidates are taken
+in order of decreasing $p$ and accepted if $p \ge \tau$ and they do not overlap an accepted one. With labels instead of the
+classifier, this lowers the attainable B-WER from \ours{3.04} to \ours{2.27} on test-clean and from \ours{7.36} to \ours{5.31}
+on test-other.
+
+\paragraph{Choice of the operating point.} $\tau$ is chosen on dev by cross-fitting (dev-clean is scored by a verifier trained
+without dev-clean, and vice versa) with a rule fixed in advance: the lowest dev WER among the $\tau$ whose B-WER is not above
+the default CTC-WS on both dev sets. This gives $\tau{=}0.03$. A second point, the lowest dev WER, gives $\tau{=}0.2$. Test sets
+are used only for the final evaluation.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}X c c c c@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{test-clean}} & \multicolumn{2}{c}{\textbf{test-other}} \\
+\textbf{System} & \textbf{WER} & \textbf{B-WER} & \textbf{WER} & \textbf{B-WER} \\
+\midrule
+Greedy CTC (no biasing) & \ours{2.07} & \ours{9.43} & \ours{4.24} & \ours{19.59} \\
+CTC-WS default ($w_{cs}{=}3$, $w_{ali}{=}0.6$) & \ours{4.22} & \ours{3.11} & \ours{6.46} & \ours{7.48} \\
+Rule guard (prefix/insertion filter) & \ours{1.78} & \ours{5.29} & \ours{3.62} & \ours{11.61} \\
+Verifier v1 (standard resolution) & \ours{1.69} & \ours{4.25} & \ours{3.38} & \ours{9.72} \\
+\textbf{CTC-WS+VR}, $\tau{=}0.03$ (dev: B-WER $\le$ default) & \ours{1.94} & \textbf{\ours{2.79}} & \ours{3.67} & \textbf{\ours{6.77}} \\
+\textbf{CTC-WS+VR}, $\tau{=}0.2$ (dev: lowest WER) & \textbf{\ours{1.64}} & \ours{3.47} & \textbf{\ours{3.30}} & \ours{8.43} \\
+\midrule
+Oracle verifier, verify-then-resolve (upper bound) & \ours{1.49} & \ours{2.27} & \ours{2.91} & \ours{5.31} \\
+\bottomrule
+\end{tabularx}
+\caption{CTC-WS and our improvements on the full LibriSpeech test sets (is21 protocol, list = rare words + 1000 distractors,
+seed 0, one run; $\tau$ chosen on dev).}\label{tab:vr}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{ctcws_frontier_vr.png}
+\caption{WER versus B-WER on the full test sets. The orange curve sweeps the threshold $\tau$ of CTC-WS+VR; lower-left is
+better. Stars are oracle verifiers (upper bounds).}\label{fig:vr}
+\end{figure}
+
+\paragraph{Results.} Table~\ref{tab:vr} and Figure~\ref{fig:vr} summarise the results. At $\tau{=}0.03$, CTC-WS+VR is better
+than the default CTC-WS on \emph{both} metrics and on both test sets: WER falls by 54\% (test-clean) and 43\% (test-other),
+B-WER by 10\% and 9\%, and WER is also below greedy decoding. In a paired bootstrap over utterances (1000 resamples, 95\%
+intervals), the default minus CTC-WS+VR is $+2.29$ [$+2.14$, $+2.43$] WER points and $+0.34$ [$+0.10$, $+0.58$] rare-word error
+points on test-clean, and $+2.78$ [$+2.61$, $+2.96$] and $+0.72$ [$+0.31$, $+1.14$] on test-other. At $\tau{=}0.2$ the system
+is better than verifier v1 on both metrics.
+
+\paragraph{Robustness.} Without changing $\tau$ or the model, CTC-WS+VR ($\tau{=}0.03$) beats the default CTC-WS on both WER
+and B-WER in all 12 conditions we tried (two test sets $\times$ list sizes of 0, 1000, 5000 and 10000 distractors and three
+distractor seeds). It also transfers zero-shot to another acoustic model, the CTC head of the hybrid FastConformer (verifier
+trained on CTC-large features only): test-clean \ours{2.45} / \ours{3.59} versus \ours{5.05} / \ours{4.18} for the default,
+test-other \ours{5.61} / \ours{9.64} versus \ours{8.60} / \ours{10.86}.
+
+\paragraph{What matters.} An ablation on the same candidates shows that most of the B-WER gain comes from the
+verify-then-resolve structure itself: with the original features, B-WER at $\tau{=}0.03$ is already \ours{2.83} on test-clean.
+The extra features and data mainly lower WER at the same B-WER (test-other, $\tau{=}0.03$: \ours{3.93}$\to$\ours{3.67}). The
+training data must be unseen by the acoustic model: a verifier trained on train-clean-100 alone (part of the acoustic model's
+training data, hence over-confident log-probabilities) is clearly worse (test-clean \ours{1.83} / \ours{3.85} at $\tau{=}0.05$).
+A large web LM (Qwen2.5-7B) instead of the 4-gram gives the same test results.
+
+\paragraph{Limitations.} No single $\tau$ wins every metric: $\tau{=}0.03$ favours rare-word recall and has more false alarms
+(\ours{316} versus \ours{98} for verifier v1 on test-clean), $\tau{=}0.2$ favours WER. The gap to the oracle (test-clean
+\ours{1.94} / \ours{2.79} versus \ours{1.49} / \ours{2.27}) shows room for a better verifier. The 4-gram LM adds memory (3.1\,GB)
+and the method stays offline. We evaluated only English LibriSpeech and FastConformer models, and the is21 lists are built from
+the transcripts, so absolute B-WER is optimistic, although the comparison is fair because all systems share the same lists.

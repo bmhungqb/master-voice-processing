@@ -1,5 +1,7 @@
 # CTC-WS+ : cải tiến CTC-based Word Spotter bằng bộ lọc "stem / insertion guard"
 
+> **Kết quả cuối cùng ở Phần 3 (CTC-WS+VR, mục 12–19).** Với τ chọn trên dev, hệ thống tốt hơn CTC-WS mặc định ở cả WER lẫn B-WER trên test-clean (1.94 / 2.79 so với 4.22 / 3.11) và test-other (3.67 / 6.77 so với 6.46 / 7.48), có ý nghĩa thống kê và bền qua seed, kích thước danh sách và model âm học. Phần 1–2 là các bước trung gian.
+
 Phần cải tiến (20% điểm) cho CTC-WS (Andrusenko et al., Interspeech 2024, [arXiv 2406.07096](https://arxiv.org/abs/2406.07096)).
 Không train lại: giữ nguyên model âm học `stt_en_fastconformer_ctc_large`, giữ nguyên `run_word_spotter` và `merge_alignment_with_ws_hyps` chính thức của NeMo v3.0.0
 (commit `fd6a877`). Code thêm vào nằm trong `ctcws_plus.py` (hàm `verify`). Số liệu là `\ours{}`; không có số nào trong file này lấy từ bài báo.
@@ -149,3 +151,98 @@ python ctcws_verifier.py eval    --model hybrid --work work --out results_v --co
 python make_report_v.py results_v && python bootstrap_v.py results_v/runs/v work results_v/bootstrap_v.txt
 ```
 (`bootstrap_v.py` cần `runs/v/*/preds.json`, không được commit vì nặng; file kết quả `bootstrap_v.txt` đã có.)
+
+---
+
+# Phần 3: CTC-WS+VR, kiểm chứng trước rồi mới chọn (verify-then-resolve)
+
+Mục tiêu của phần này: một hệ thống tốt hơn CTC-WS mặc định ở **cả** WER lẫn B-WER, trên cả test-clean và test-other, với điểm vận hành chọn trên dev, có kiểm định thống kê và kiểm tra độ bền. Kết quả: `results_vr/tables.md`, `results_vr/figures/frontier_vr.png`.
+
+## 12. Phân tích: vì sao CTC-WS+V chưa thắng được B-WER
+
+1. **Đo trần bằng oracle.** Thay bộ kiểm chứng bằng nhãn thật (giữ một từ spotter tìm được khi và chỉ khi nó có trong câu tham chiếu). Kết quả cho thấy chỗ nghẽn là bộ kiểm chứng chứ không phải spotter: oracle đạt WER 1.51 / B-WER 3.04 (test-clean) và 3.09 / 7.36 (test-other), tức là thắng CTC-WS mặc định (4.22 / 3.11 và 6.46 / 7.48) ở cả hai chỉ số.
+2. **Thêm bằng chứng âm học (v2).** Thêm log-likelihood CTC tính tổng trên mọi alignment (full-sum, dùng `ctc_loss`) của từ trong danh sách và của các từ greedy trên cùng một cửa sổ khung. AUC chỉ tăng từ 0.947 lên 0.948 và từ 0.979 lên 0.982. Các điểm số của spotter đã chứa gần hết thông tin âm học.
+3. **Thêm ngữ cảnh ngôn ngữ (v3).** Báo động giả chủ yếu là biến thể hình thái (wander/wandering), mà âm học khó phân biệt. Đặc trưng `lm_gap` = log P(câu có từ trong danh sách) − log P(câu greedy). So sánh các LM (`results_v4/lm_comparison.txt`): `lm_gap` đứng một mình đạt AUC 0.87 (GPT-2) đến 0.91 (Qwen2.5-7B), mạnh nhất khi từ trong danh sách là dạng ngắn hơn từ greedy (AUC 0.90). Hệ thống cuối dùng **LM 4-gram chính thức của LibriSpeech** (openslr 11, KenLM): kho huấn luyện của nó không chứa sách của dev/test, còn LLM web có thể đã thấy các sách Gutenberg. Trên test, 4-gram và Qwen-7B cho kết quả gần như nhau.
+4. **Thêm dữ liệu huấn luyện.** Dùng thêm đặc trưng của train-clean-100 (28.5k câu, chia 11 khối khoảng 2600 câu; mỗi khối có danh sách riêng gồm từ hiếm của khối cộng 1000 từ gây nhiễu, giống một tập test). AUC tăng từ 0.955 lên 0.967 (dev-other) và từ 0.979 lên 0.985 (dev-clean). **Lưu ý quan trọng:** nếu chỉ huấn luyện trên train-clean-100 thì kết quả kém hẳn (AUC 0.938 / 0.931; test-clean 1.83 / 3.85 ở τ=0.05). Model âm học đã được huấn luyện trên LibriSpeech 960h nên log-prob trên train-clean-100 tự tin quá mức, và phân phối đặc trưng lệch. Dữ liệu huấn luyện bộ kiểm chứng phải là dữ liệu mà model âm học chưa thấy (dev); train-clean-100 chỉ có ích khi được thêm vào bên cạnh.
+5. Bốn bước trên (gọi là v4) đưa test-clean từ 1.69 / 4.25 lên 1.59 / 3.54, nhưng B-WER vẫn cao hơn bản mặc định.
+6. **Phát hiện cấu trúc.** Quét `cs` với oracle (`results_v4/oracle_sweep.csv`): tăng `cs` làm *oracle* kém đi (test-clean B-WER 3.04 ở cs=3, 2.90 ở cs=4, 4.72 ở cs=8). Đọc code NeMo thấy `run_word_spotter` gọi `find_best_hyps`, hàm này giữ ứng viên có **điểm spotter** cao nhất trong mỗi vùng chồng lấp, rồi `filter_wb_hyps` lọc tiếp, *trước khi* bộ kiểm chứng xem xét. Một từ sai có điểm cao thắng từ đúng; bộ kiểm chứng loại từ sai, và từ đúng cũng mất. Bộ kiểm chứng chỉ có thể loại, không thể chọn lại.
+
+## 13. Phương pháp CTC-WS+VR
+
+1. Chạy spotter chính thức của NeMo (`cs=3, ali=0.6`, tức đúng cấu hình mặc định), nhưng lấy **mọi** ứng viên: bỏ qua `find_best_hyps` và `filter_wb_hyps`. Mỗi từ chỉ giữ một lần xuất hiện trong mỗi vùng (NMS theo từ). Trung bình khoảng 5 ứng viên mỗi câu.
+2. Tính đặc trưng cho từng ứng viên: 20 đặc trưng cũ (điểm spotter, độ chênh với từ greedy, tần suất, độ dài, quan hệ hình thái…), full-sum CTC (8 đặc trưng) và LM 4-gram (4 đặc trưng).
+3. Bộ phân loại HistGradientBoosting (depth 6, 600 vòng) cho xác suất p mỗi ứng viên là đúng. Huấn luyện trên dev-clean, dev-other và train-clean-100 (160k ứng viên). Nhãn = từ có trong câu tham chiếu.
+4. **Giải quyết chồng lấp theo p** thay vì theo điểm spotter: duyệt ứng viên theo p giảm dần, nhận nếu p ≥ τ và không chồng ≥10% với ứng viên đã nhận. Từ trong danh sách trùng với từ greedy được bảo vệ (p = 1).
+5. Ghép vào câu bằng `merge_alignment_with_ws_hyps` của NeMo, không đổi gì. Không huấn luyện lại model âm học.
+
+Oracle trên các ứng viên VR có trần thấp hơn hẳn: test-clean 1.49 / **2.27** (so với 1.51 / 3.04 khi giải quyết chồng lấp theo kiểu chuẩn), test-other 2.91 / **5.31** (so với 3.09 / 7.36).
+
+## 14. Chọn τ trên dev (không nhìn test)
+
+Dùng **cross-fitting**: τ được chọn trên dev-clean bằng một bộ kiểm chứng huấn luyện *không có* dev-clean (dev-other + train-clean-100), và ngược lại. Quy tắc cố định trước: lấy τ có WER thấp nhất trong số các τ có B-WER không cao hơn CTC-WS mặc định trên **cả hai** tập dev.
+
+| τ | dev-clean WER / B-WER | dev-other WER / B-WER |
+|---|---|---|
+| CTC-WS mặc định | 3.46 / 2.00 | 5.84 / 5.51 |
+| 0.02 | 1.98 / 1.61 | 4.41 / 5.02 |
+| **0.03** | **1.70 / 1.66** | **4.14 / 5.27** |
+| 0.05 | 1.61 / 1.75 | 3.91 / 5.57 (vượt 5.51) |
+| 0.2 | 1.52 / 2.22 | 3.72 / 6.65 |
+
+Từ đó chọn **τ = 0.03** (điểm "cân bằng"). Có thêm một điểm phụ chọn theo WER dev thấp nhất: **τ = 0.2**. Bộ kiểm chứng cuối dùng cho test được huấn luyện trên toàn bộ dev + train-clean-100.
+
+## 15. Kết quả trên test (N=1000, seed 0)
+
+| | test-clean WER / B-WER | test-other WER / B-WER |
+|---|---|---|
+| greedy (không biasing) | 2.07 / 9.43 | 4.24 / 19.59 |
+| CTC-WS mặc định (NeMo) | 4.22 / 3.11 | 6.46 / 7.48 |
+| CTC-WS+ (luật) | 1.78 / 5.29 | 3.62 / 11.61 |
+| CTC-WS+V v1 | 1.69 / 4.25 | 3.38 / 9.72 |
+| **CTC-WS+VR τ=0.03** | **1.94 / 2.79** | **3.67 / 6.77** |
+| **CTC-WS+VR τ=0.2** | **1.64** / 3.47 | **3.30** / 8.43 |
+| oracle VR (trần) | 1.49 / 2.27 | 2.91 / 5.31 |
+
+- **τ=0.03 tốt hơn CTC-WS mặc định ở cả hai chỉ số, trên cả hai tập.** WER giảm 54% (test-clean) và 43% (test-other); B-WER giảm 10% và 9%. WER cũng thấp hơn greedy. Số báo động giả giảm từ 1482 xuống 316 và từ 2039 xuống 624.
+- **τ=0.2** tốt hơn CTC-WS+V v1 ở cả hai chỉ số. WER của nó gần mức thấp nhất đo được (bản v4 với cách giải quyết chồng lấp chuẩn, τ=0.3: 1.59 / 3.54 trên test-clean): ở τ cao, hai cách giải quyết chồng lấp gần như ngang nhau, và VR chỉ khác biệt rõ ở vùng B-WER thấp.
+- **Bootstrap ghép cặp** (1000 lần lấy mẫu lại theo câu, khoảng tin cậy 95%; `results_vr/bootstrap_vr_*.txt`). CTC-WS mặc định trừ VR τ=0.03: WER +2.29 [+2.14, +2.43] và lỗi từ hiếm +0.34 [+0.10, +0.58] trên test-clean; +2.78 [+2.61, +2.96] và +0.72 [+0.31, +1.14] trên test-other. Cả bốn khoảng đều nằm trên 0. So với greedy: WER +0.14 [+0.03, +0.25] và +0.56 [+0.41, +0.71]. VR τ=0.2 so với v1: WER +0.05 [+0.00, +0.10] và +0.08 [+0.02, +0.14]; lỗi từ hiếm +0.78 và +1.30 (đều có ý nghĩa).
+
+## 16. Độ bền (không chỉnh lại τ hay mô hình)
+
+- **Seed của từ gây nhiễu và kích thước danh sách** (N = 0, 1000 với 3 seed, 5000, 10000): trong cả 12 điều kiện, VR τ=0.03 tốt hơn CTC-WS mặc định ở cả WER lẫn B-WER. Ví dụ N=10000: test-clean 2.20 / 3.37 so với 4.52 / 3.58; test-other 4.16 / 7.63 so với 6.92 / 8.17.
+- **Chuyển sang model khác, không huấn luyện lại** (nhánh CTC của FastConformer hybrid; bộ kiểm chứng huấn luyện trên đặc trưng của CTC-large): VR τ=0.03 đạt test-clean 2.45 / 3.59 so với mặc định 5.05 / 4.18 và greedy 2.77 / 11.89; test-other 5.61 / 9.64 so với 8.60 / 10.86 và 6.26 / 24.67. Vẫn thắng ở cả hai chỉ số.
+
+## 17. Ablation từng thành phần (cùng ứng viên VR, `results_vr/tables.md`)
+
+Ở τ=0.03 / 0.05, test-clean (WER / B-WER):
+
+| | τ=0.03 | τ=0.05 |
+|---|---|---|
+| chỉ đặc trưng v1 | 2.03 / 2.83 | 1.84 / 3.11 |
+| + full-sum CTC (v2) | 1.94 / 2.90 | 1.76 / 3.00 |
+| + LM 4-gram (v3), chỉ dữ liệu dev | 2.11 / 2.85 | 1.84 / 2.93 |
+| + train-clean-100 (VR đầy đủ) | **1.94 / 2.79** | **1.75 / 2.90** |
+
+Nhận xét:
+- Phần lớn lợi ích về B-WER đến từ **cấu trúc verify-then-resolve**: với đúng các đặc trưng v1 cũ, B-WER đã giảm từ 4.25 xuống khoảng 2.8–3.1.
+- Các đặc trưng và dữ liệu mới chủ yếu kéo WER xuống ở cùng mức B-WER: test-other ở τ=0.03 giảm từ 3.93 xuống 3.67.
+- Đóng góp riêng của từng phần nhỏ và không đều. Khi chỉ có dữ liệu dev, LM giúp trên test-other (τ=0.03: 3.73 so với 3.88) nhưng không giúp trên test-clean (2.11 so với 1.94). Có thêm train-clean-100 thì cấu hình đầy đủ tốt nhất hoặc ngang tốt nhất ở mọi ô.
+
+## 18. Hạn chế (nói thẳng)
+
+- Ở τ=0.03 số báo động giả (316) cao hơn CTC-WS+V v1 (98) và WER cao hơn τ=0.2. Không có một τ thắng mọi hệ thống ở mọi chỉ số: τ=0.03 ưu tiên recall từ hiếm, τ=0.2 ưu tiên WER.
+- Trên dev-other, điểm τ=0.03 vẫn chưa đạt WER của τ lớn hơn. Quy tắc chọn đổi một phần WER lấy B-WER.
+- Vẫn cách oracle VR khá xa (test-clean 1.94 / 2.79 so với 1.49 / 2.27), tức là bộ kiểm chứng còn chỗ để cải thiện.
+- Chi phí thêm: LM 4-gram (file 3.1 GB, nạp vào RAM) và full-sum CTC cho từng ứng viên. Vẫn chạy offline; không đo độ trễ streaming.
+- Nhãn huấn luyện ("từ có trong câu tham chiếu") không xét vị trí, nên có nhiễu nhãn. Chỉ LibriSpeech, tiếng Anh, họ FastConformer. Danh sách lấy từ transcript (giao thức is21), nên B-WER tuyệt đối lạc quan; so sánh tương đối vẫn công bằng vì mọi hệ thống dùng chung danh sách.
+
+## 19. Chạy lại
+
+```bash
+bash run_vr.sh          # trích đặc trưng ứng viên VR (dev + train-clean-100), LM 4-gram, huấn luyện, đánh giá -> /work/vr
+python make_dev_tsv.py work && bash run_vr3.sh     # cross-fitting để chọn τ trên dev + test với mọi τ
+bash run_vr_final.sh    # độ bền (seed, N), ablation, model hybrid, bootstrap
+python make_report_vr.py                           # results_vr/tables.md + figures/frontier_vr.png
+```
+
+Cần LibriSpeech dev-clean, dev-other, test-clean, test-other và train-clean-100. Nếu openslr chậm, train-clean-100 tải từ bản parquet trên HuggingFace (script `hfdl.py`). LM 4-gram lấy từ `patrickvonplaten/wav2vec2-large-960h-lv60-self-4-gram` (`language_model/4-gram.bin`, bản KenLM của openslr 11). Cần thêm `kenlm` (`pip install https://github.com/kpu/kenlm/archive/master.zip`, cần `make`). Các bước trung gian: `run_v3.sh` (v2/v3 với GPT-2), `run_v4_extract.sh` và `run_v4_rest.sh` (4-gram / Qwen, có và không có train-clean-100); kết quả trong `results_v3/` và `results_v4/`.

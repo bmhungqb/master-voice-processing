@@ -1,0 +1,6 @@
+test-clean greedy                   minus vr_4gram+tr_cs3_ali0.6_t0.2: WER +0.43 [95% CI +0.34, +0.54] | rare-word err +5.97 [+5.30, +6.62]
+test-clean default                  minus vr_4gram+tr_cs3_ali0.6_t0.2: WER +2.58 [95% CI +2.43, +2.73] | rare-word err -0.37 [-0.65, -0.09]
+test-clean v1_cs4_ali1.0_t0.5       minus vr_4gram+tr_cs3_ali0.6_t0.2: WER +0.05 [95% CI +0.00, +0.10] | rare-word err +0.78 [+0.46, +1.11]
+test-other greedy                   minus vr_4gram+tr_cs3_ali0.6_t0.2: WER +0.94 [95% CI +0.82, +1.07] | rare-word err +11.18 [+10.28, +12.10]
+test-other default                  minus vr_4gram+tr_cs3_ali0.6_t0.2: WER +3.16 [95% CI +2.99, +3.33] | rare-word err -0.97 [-1.39, -0.54]
+test-other v1_cs4_ali1.0_t0.5       minus vr_4gram+tr_cs3_ali0.6_t0.2: WER +0.08 [95% CI +0.02, +0.14] | rare-word err +1.30 [+0.85, +1.77]

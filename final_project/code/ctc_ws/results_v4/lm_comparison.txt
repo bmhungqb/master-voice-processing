@@ -1,0 +1,12 @@
+LM used for the lm_gap feature (sentence log-prob with the spotted word minus greedy sentence), verifier v3 on dev features of
+spotter cs=4, ali=1.0 (standard resolution). AUC: (train dev-clean -> test dev-other, train dev-other -> test dev-clean).
+features v1 only                      : 0.9474, 0.9785
+v2 (+ CTC full-sum)                   : 0.9484, 0.9815
+v3 gpt2-medium     (lm_gap alone 0.868): 0.9519, 0.9802
+v3 gpt2-large      (lm_gap alone 0.875): 0.9494, 0.9755
+v3 Qwen2.5-1.5B    (lm_gap alone 0.889): 0.9533, 0.9796
+v3 Qwen2.5-7B      (lm_gap alone 0.911): 0.9583, 0.9800
+v3 LibriSpeech 4-gram (openslr 11, KenLM; lm_gap alone 0.693): 0.9549, 0.9791
++ train-clean-100 features (4-gram)   : 0.9667, 0.9853
+Test (cs=3, ali=0.6, +train-clean-100, tau=0.3): 4-gram 1.59/3.54 (clean), 3.31/8.82 (other); Qwen2.5-7B 1.58/3.52, 3.25/8.43.
+The 4-gram is used in the final system: its training corpus excludes the dev/test books, a web LLM may have seen them.

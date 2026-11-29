@@ -50,3 +50,10 @@ Run environment: `results/env.txt`. Per-run logs and prediction manifests: `resu
 A training-free post-filter (stem / insertion guard) on the official spotter output lowers WER vs the default CTC-WS by about 2.5 points on LibriSpeech (significant, paired bootstrap) and is below greedy WER. See `ctcws_plus.md`; code `ctcws_plus.py`; results `results_plus/`.
 
 A learned verifier (CTC-WS+V, gradient boosting trained on dev-clean/dev-other, no ASR training) lowers WER by ~18-20% vs greedy and ~50-60% vs the default CTC-WS on the full test-clean / test-other, and transfers zero-shot to a second acoustic model. Its rare-word error stays above the default CTC-WS (a trade-off). See `ctcws_plus.md` part 2.
+
+**Final improvement: CTC-WS+VR (verify-then-resolve), `ctcws_plus.md` part 3, `results_vr/`.** NeMo's spotter resolves overlapping
+candidates by spotter score before any verification, so a verifier can only reject. CTC-WS+VR takes all spotter candidates, scores each
+with a verifier (spotter/greedy scores + full-sum CTC likelihood + LibriSpeech 4-gram LM context, trained on dev + train-clean-100) and
+resolves overlaps by verifier probability. With tau chosen on dev by cross-fitting (tau=0.03) it beats the default CTC-WS on both WER and
+B-WER on test-clean (1.94 / 2.79 vs 4.22 / 3.11) and test-other (3.67 / 6.77 vs 6.46 / 7.48), significant in a paired bootstrap, and
+keeps winning on both metrics across distractor seeds, list sizes 0-10000 and zero-shot on the hybrid FastConformer CTC head.
