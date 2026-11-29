@@ -391,7 +391,20 @@ def main():
         w.writerows(rows)
 
     commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    freeze = subprocess.run([str(venv / "bin/python"), "-m", "pip", "freeze"], capture_output=True, text=True).stdout
+    freeze_code = (
+        "import importlib.metadata as m, platform, torch\n"
+        "print(f'python {platform.python_version()}')\n"
+        "print(f'torch {torch.__version__} cuda {torch.version.cuda} gpu {torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}')\n"
+        "for d in sorted(m.distributions(), key=lambda x: x.metadata['Name'].lower()):\n"
+        "    print(f\"{d.metadata['Name']}=={d.version}\")\n"
+    )
+    freeze = subprocess.run(
+        [str(venv / "bin/python"), "-c", freeze_code],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
     (out / "env.txt").write_text(
         f"copyne_commit {commit}\nargs {vars(a)}\ncheckpoint {ckpt_name}\nchar_dict {char_dict}\n\n{freeze}",
         encoding="utf8",
