@@ -1,0 +1,3 @@
+[v3] train dev-clean -> test dev-other: AUC 0.9519 (share correct 0.248, n=5651)
+[v3] train dev-other -> test dev-clean: AUC 0.9802 (share correct 0.217, n=4557)
+final model trained on 10208 spotted hyps (non-trivial)
