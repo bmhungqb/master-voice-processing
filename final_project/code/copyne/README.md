@@ -1,83 +1,122 @@
 # CopyNE demo: how to re-run
 
-Reproduces the evaluation of CopyNE (Zhou et al., ACL 2024) with the released checkpoint on AISHELL-1.
+Reproduces and evaluates CopyNE (Zhou et al., ACL 2024) using the released `avg.model` checkpoint on AISHELL-1.
 Upstream code: <https://github.com/zsLin177/CopyNE>, pinned at commit `e6c0c574421f4b251e7693d9fc3bf4749e29aeeb`.
 
-**Status (2 Nov 2026): prepared, not yet executed on a GPU.** See "What has been checked" below.
+**Status (29 Nov 2026): executed end-to-end on WSL2 `Ubuntu-24.04` (NVIDIA GeForce RTX 2060 SUPER, 8 GB VRAM).** Not yet re-run on Colab T4 / Kaggle. All compact tables, qualitative examples, environment freeze, and figures are stored under [`results/`](results/).
 
-## Quick start (Colab, T4)
-
-1. Copy this folder to Google Drive (`MyDrive/final_project/code/copyne`).
-2. Open `01_copyne_setup_baseline.ipynb` in Colab with a GPU runtime and run the cells in order.
-3. Results go to `RESULTS_DIR` on Drive (`summary.csv`, per-mode `.asr` outputs, `.cer`/`.ne-cer` alignments, `env.txt`).
-
-## Command line
+## Quick start (Linux / WSL2 CUDA or Colab T4)
 
 ```bash
-bash setup_env.sh                                   # clone at pinned commit + Python 3.10 venv (work/)
-python prepare_data.py --repo work/CopyNE           # AISHELL-1 test audio, manifests, gold .text
-# download the released checkpoint folder (Google Drive link in the upstream README) to ./ckpt
-python run_demo.py --repo work/CopyNE --venv work/venv310 --model-dir ckpt --limit 50 --out results/smoke
-python run_demo.py --repo work/CopyNE --venv work/venv310 --model-dir ckpt --manifest test-ne --out results/test-ne
+# 1. Build Python 3.10 venv, clone pinned upstream CopyNE, and download avg.model (236,477,669 bytes)
+WORK=/home/tqhung/copyne_work DOWNLOAD_CKPT=1 bash setup_env.sh
+
+# 2. Download AISHELL-1 via HF mirror (or --tarballs-dir if S0764..S0916 are cached), extract test speakers,
+#    verify 0 missing wavs across test-ne (2,244 utts) and test_addne (7,176 utts), and delete the 15.58 GB .tgz
+/home/tqhung/copyne_work/venv310/bin/python prepare_data.py \
+  --repo /home/tqhung/copyne_work/CopyNE --source hf --delete-archive
+
+# 3. 50-utterance smoke test (4 modes)
+/home/tqhung/copyne_work/venv310/bin/python run_demo.py \
+  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
+  --model-dir /home/tqhung/copyne_work/ckpt --manifest test-ne --limit 50 --batch-size 16 --seed 1 --out /home/tqhung/copyne_work/runs/smoke
+
+# 4. Stage A: Core Demo on test-ne (2,244 utts) and test_addne (7,176 utts)
+/home/tqhung/copyne_work/venv310/bin/python run_demo.py \
+  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
+  --model-dir /home/tqhung/copyne_work/ckpt --manifest test-ne --batch-size 16 --seed 1 --out /home/tqhung/copyne_work/runs/test_ne
+/home/tqhung/copyne_work/venv310/bin/python run_demo.py \
+  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
+  --model-dir /home/tqhung/copyne_work/ckpt --manifest test_addne --batch-size 16 --seed 1 --out /home/tqhung/copyne_work/runs/test_addne
+
+# 5. Stage B: Threshold gamma (0.0..0.99) & dictionary scale (x0.85..x4) sweeps on test-ne
+/home/tqhung/copyne_work/venv310/bin/python run_sweeps.py \
+  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
+  --model-dir /home/tqhung/copyne_work/ckpt --stage-a-dir /home/tqhung/copyne_work/runs/test_ne \
+  --batch-size 16 --x4-batch-size 8 --seed 1 --out /home/tqhung/copyne_work/runs/sweeps
+
+# 6. Build compact tables, qualitative examples, and PNG plots into results/
+/home/tqhung/copyne_work/venv310/bin/python make_report.py \
+  --repo /home/tqhung/copyne_work/CopyNE --runs /home/tqhung/copyne_work/runs --out results
 ```
 
-A CUDA GPU is required: upstream `main.py` always initializes NCCL and DDP, even for one GPU.
+For Google Colab / Kaggle, open [`01_copyne_setup_baseline.ipynb`](01_copyne_setup_baseline.ipynb) with a GPU runtime (T4 or higher). A CUDA GPU is required because upstream `main.py` initializes NCCL DDP even for one GPU.
 
-## What the scripts do
+## Scripts
 
 | File | Purpose |
 |---|---|
-| `requirements-eval.txt` | Pinned packages for Python 3.10 (differences from upstream below) |
-| `setup_env.sh` | Clone at a fixed commit, build a Python 3.10 venv with `uv`, install the pins |
-| `prepare_data.py` | Download only the 20 test speakers, extract, rewrite manifest paths, write `*.text` gold files, check every wav exists |
-| `run_demo.py` | Run `evaluate` in three decoding modes, compute CER and NE-CER, write `summary.csv` and `env.txt` |
-| `01_copyne_setup_baseline.ipynb` | The same steps for Colab, plus a qualitative-example cell |
+| `requirements-eval.txt` | Pinned packages for Python 3.10 (`torch==2.0.1`, `torchaudio==2.0.2`, `gradio==3.50.2`, ...) |
+| `setup_env.sh` | Clones upstream CopyNE at pinned commit, builds Python 3.10 venv with `uv`, optionally downloads & verifies `avg.model` (`DOWNLOAD_CKPT=1`) |
+| `prepare_data.py` | Downloads AISHELL-1 (`--source hf` default via `JazerJu/aishell1-full-slr33`, `--source openslr` mirrors, or reuses `--tarballs-dir`), extracts the 20 test speakers (`S0764..S0916`), rewrites manifest `wav` paths, writes gold `.text`, checks 0 missing wavs |
+| `run_demo.py` | Runs `evaluate` across up to 4 modes, archives per-run `ne_gold.text`/`ne_pred.text`, computes CER, NE-CER, NE exact match, NE/non-NE utterance CER, and dictionary false alarms |
+| `run_sweeps.py` | Sweeps `copy_threshold` (`0.0..0.99`) and dictionary scale (`x0.85`, `x1`, `x2`, `x4` using disjoint `train_ne.vocab` distractors) on `test-ne` |
+| `make_report.py` | Aggregates Stage A + Stage B CSVs into `results/tables.md`, `results/qualitative.md`, and `results/figures/*.png` |
+| `01_copyne_setup_baseline.ipynb` | Colab/Kaggle notebook following the same verified pipeline |
 
-Decoding modes (same model, same dictionary `test_ne.vocab`, beam 10, copy threshold 0.9):
+## Decoding modes
+
+All modes evaluate the **same released `avg.model` checkpoint** (`conf/copyne-conformer.yaml`, `data_to_upload/multi_char.vocab`, beam size 10 for attention modes, `seed=1`):
 
 | Mode | Meaning |
 |---|---|
-| `ctc_greedy_search` | Acoustic-only CTC decoding; the dictionary is not used |
-| `attention` | Attention decoding with the context encoder, token by token |
-| `copy_attention` | Full CopyNE: copy a whole entity from the dictionary |
+| `ctc_greedy_search` | Acoustic-only CTC greedy decoding; ignores the NE dictionary |
+| `attention_nodict` | Beam-10 attention decoding (`copy_forward=False`) with 1-entry zero-occurrence placeholder `{"上交所": 0}` (equivalent to exact null-only context $E=\{\emptyset\}$) |
+| `attention` | Beam-10 attention decoding with `test_ne.vocab` (`1,186` NEs), token by token using dictionary representation $r_u$ |
+| `copy_attention` | Full CopyNE: dictionary representation $r_u$ + whole-entity span copying ($\gamma = 0.9$) |
 
-Which row is "without biasing" in the report table is still to be agreed by the team. Our own numbers are
-`\ours{}`; numbers quoted from the paper are `\authorrep{}`.
+## Results (our runs, `\ours{}`)
 
-Evaluation sets (from the upstream manifests): `test-ne` has 2244 utterances and 3082 entities, `test_addne` the
-full test set of 7176 utterances. Both use the 20 AISHELL-1 test speakers (S0764 to S0916).
+> Numbers below are **our own runs** (`\ours{}`). Author-reported ACL 2024 numbers (`\authorrep{}`) are shown only in explicit notes; the released checkpoint `avg.model` corresponds to **`CopyNE†`** (12-layer Conformer encoder + averaged checkpoints: `\authorrep{5.05%}` CER on `test-ne`, `\authorrep{5.03%}` CER on `test_addne` in Table 1; NE-CER for `CopyNE†` is not reported in Table 2).
 
-## Problems found in the upstream repo (and what we did)
+### 1. Core Demo — `test-ne` (2,244 utterances, 3,082 entity mentions, 1,186 NEs)
 
-1. `requirements.txt` cannot be installed: `torch==2.0.1` and `torchaudio==2.0.0` conflict (torchaudio 2.0.0 needs torch 2.0.0).
-   We use `torchaudio==2.0.2`.
-2. `main.py` imports `gradio` at the top, but it is not in `requirements.txt`. We pin `gradio==3.50.2` (our choice).
-3. The README data step stops after `tar -zxvf data_aishell.tgz`. The audio is inside per-speaker tarballs
-   (`wav/S0002.tar.gz`, ...) that must be extracted too; `prepare_data.py` does this.
-4. The README evaluate example uses `conf/copyne.yaml` and `char.vocab`, but the released checkpoint is for
-   `conf/copyne-conformer.yaml` and the web-demo command uses `multi_char.vocab`. `run_demo.py` uses the conformer
-   config and picks the vocabulary by matching the checkpoint's output size.
-5. The gold `test-ne.text` that `compute-necer.sh` needs is not in the repo (`*.text` is git-ignored upstream);
-   `prepare_data.py` generates it from the manifest.
-6. No LICENSE file in the repo. Code is only used here for evaluation.
-7. Python 3.12+ breaks upstream (`imp` was removed) and torch 2.0.1 has no wheels for it, hence the Python 3.10 venv.
+| Mode | Dict size | CER (%) | NE-CER (%) | NE Exact (%) | FA count | FA utts | Speed (sents/s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ctc_greedy_search` | 1186 | 6.69 | 10.45 | 76.90 | 18 | 18 | 155.03 |
+| `attention_nodict` | 1 | 8.69 | 18.61 | 65.02 | 22 | 22 | 26.16 |
+| `attention` | 1186 | 5.21 | 6.47 | 84.30 | 48 | 46 | 26.67 |
+| `copy_attention` | 1186 | **4.66** | **2.50** | **94.52** | 131 | 128 | 24.33 |
 
-## What has been checked
+### 2. Core Demo — `test_addne` (7,176 utterances: 2,376 with `ne_lst` [3,393 mentions incl. 311 1-char NEs] + 4,800 without NEs)
 
-| Item | State |
-|---|---|
-| Pinned requirements resolve together on Python 3.10 | Checked with `uv pip install --dry-run` (not installed) |
-| Manifest statistics, speaker list, path rewriting, gold `.text`, missing-wav check | Run on dummy wav files |
-| `compute-necer.sh` and the result parser | Run on dummy predictions (known error counts matched) |
-| Download of audio (Hugging Face / OpenSLR) | **Not tested**: hosts were not reachable from the preparation environment |
-| Checkpoint download and contents (file names, which vocabulary it needs) | **Not tested**: Google Drive was not reachable |
-| `torchrun main.py evaluate` on a GPU, and the numbers | **Not run** |
-| License of the released checkpoint | Unknown |
+| Mode | CER (%) | NE-utt CER (%) | NonNE-utt CER (%) | NE-CER (%) | NE Exact (%) | FA count | FA non-NE utts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ctc_greedy_search` | 5.07 | 6.67 | 4.18 | 10.36 | 78.34 | 20 | 1 |
+| `attention_nodict` | 5.39 | 8.54 | **3.64** | 18.31 | 67.37 | 25 | 2 |
+| `attention` | **4.39** | 5.26 | 3.90 | 6.56 | 84.85 | 94 | 39 |
+| `copy_attention` | 4.72 | **4.77** | 4.70 | **2.73** | **94.11** | 369 | 220 |
 
-## Notes for the ablation (TV3 + TV4)
+Key finding on `test_addne`: span copying lowers entity-utterance CER (`5.26% -> 4.77%`) and cuts `NE-CER` by more than half (`6.56% -> 2.73%`), but introduces `224` false-alarm dictionary insertions across `220` entity-free utterances (`NonNE-utt CER` rises from `3.90%` to `4.70%`), making token-level `attention` slightly better on aggregate `test_addne` CER (`4.39%` vs `4.72%`).
 
-- The dictionary is a JSON `{entity: id}` file passed with `--test_ne_dict`; `test_ne.vocab` holds the
-  entities of the test set. Dictionary-size ablations can build smaller or larger files with the same format
-  (entities from `train_ne.vocab` or `dev_ne.vocab` serve as distractors).
-- Evaluation uses beam search and is deterministic; `--seed` has no effect on it.
-- Colab sessions end: keep results on Drive after every run.
+### 3. Copy confidence threshold `gamma` sweep (`test-ne`, `copy_attention`)
+
+| `gamma` | CER (%) | NE-CER (%) | NE Exact (%) | FA count | FA utts |
+|---:|---:|---:|---:|---:|---:|
+| 0.0 | 8.69 | 3.76 | 94.68 | 735 | 630 |
+| 0.5 | 6.89 | 2.97 | 95.33 | 498 | 457 |
+| 0.7 | 5.38 | **2.37** | **95.68** | 260 | 250 |
+| 0.9 | 4.66 | 2.50 | 94.52 | 131 | 128 |
+| 0.99 | **4.48** | 3.23 | 92.31 | **63** | **61** |
+
+### 4. Dictionary size & OOD sweep (`test-ne`, `copy_attention`, `gamma=0.9`)
+
+| Scale | Dict size | OOD (%) | Distractors | CER (%) | NE-CER (%) | NE Exact (%) | FA count | FA utts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `x0.85` | 1008 | 15.01 | 0 | 4.79 | 3.30 | 93.02 | 138 | 135 |
+| `x1` | 1186 | 0.0 | 0 | **4.66** | **2.50** | **94.52** | **131** | **128** |
+| `x2` | 2372 | 0.0 | 1186 | 5.40 | 2.90 | 93.96 | 196 | 189 |
+| `x4` | 4744 | 0.0 | 3558 | 6.08 | 3.71 | 92.28 | 261 | 248 |
+
+Full tables, qualitative examples (`6` wins + `2` honest failure/false-alarm cases), and plots are in [`results/tables.md`](results/tables.md), [`results/qualitative.md`](results/qualitative.md), and [`results/figures/`](results/figures/).
+
+## Upstream issues found and engineering notes
+
+1. **Upstream audio download issues:** Hugging Face `AISHELL/AISHELL-1` only hosts speakers `S0002..S0101` (404 on test speakers `S0764..S0916`), and `https://us.openslr.org/resources/33/data_aishell.tgz` fails TLS verification (`RemoteCertificateNameMismatch`). `prepare_data.py` defaults to `--source hf` (`JazerJu/aishell1-full-slr33`, verified against `15,582,913,665` bytes and `SHA256SUMS`), falls back to working OpenSLR mirrors (`www.openslr.org`, `openslr.elda.org`, `openslr.magicdatatech.com`), extracts the 20 test speaker tarballs, and optionally deletes `data_aishell.tgz` (`--delete-archive`) after verifying 0 missing `.wav` files.
+2. **Checkpoint download & vocabulary:** The Google Drive folder `1KP6JD7vFNkeo9ZWKba0ToDpQzd4Z1lhT` contains a single `avg.model` file (`1lXElJhlHkhMv9c_teUy9w2u-y_pnIF25`, `236,477,669` bytes), downloaded directly in `setup_env.sh` (`DOWNLOAD_CKPT=1`) with exact byte-size verification and `gdown` fallback. `avg.model` uses `conf/copyne-conformer.yaml` and `data_to_upload/multi_char.vocab` (`4419` tokens), automatically detected by `run_demo.py`.
+3. **Requirements conflicts & Python version:** Upstream `requirements.txt` conflicts on `torch==2.0.1` + `torchaudio==2.0.0` and omits `gradio`, while Python 3.12+ removes `imp`. `requirements-eval.txt` uses Python 3.10, `torchaudio==2.0.2`, and `gradio==3.50.2`.
+4. **WSL2 `LD_LIBRARY_PATH`:** On WSL2, `libcudnn_cnn_infer.so.8` fails to `dlopen("libcuda.so")` unless `/usr/lib/wsl/lib` is in `LD_LIBRARY_PATH`; `run_demo.py` prepends `/usr/lib/wsl/lib` and the venv `nvidia/*/lib` directories automatically.
+5. **Eval non-determinism (`dither=0.1`):** Upstream `CLASDataset` (`utils/data.py:682`) applies `torchaudio.compliance.kaldi.fbank(..., dither=0.1)` even when `is_test=True`, so `--seed` affects evaluation. All runs here pass `--seed 1` and record it in `results/env.txt`.
+6. **Zero-context attention behavior (`attention_nodict`):** CopyNE's `LSTMContextCoder` crashes on an empty `{}` dictionary, while an `<unk>` dummy token (`{"※": 0}`) causes out-of-distribution `concoder` states (18 empty outputs, `CER=9.88%`). `run_demo.py` uses `{"上交所": 0}` (an in-vocab entity with 0 occurrences in `test-ne` and `test_addne`), verified identical to exact null-only context $E=\{\emptyset\}$. Even under exact $E=\{\emptyset\}$, `CopyNE†`'s co-trained `output_layer([d_u, r_u])` occasionally terminates with `<eos>` right before entity spans (`D=285`, `CER=8.69%` on `test-ne`), demonstrating strong coupling between decoder predictions and $r_u$.
+7. **Upstream `compute-necer.sh` footer assumption:** `compute-necer.sh` runs `head -n -7` before `build_file_for_ne_cer.py` (`lst[0:-1]`), which assumes an 8-line `compute-wer.py` footer (`Mandarin` + `Other`). On pure-Mandarin subsets (e.g. the 50-utt smoke test, 7-line footer) it drops the last utterance (`70` of `71` mentions). Full `test-ne` (`3,082` mentions) and `test_addne` (`3,393` mentions) both have an 8-line footer and evaluated 100% of mentions.
+8. **License:** No `LICENSE` file in upstream `zsLin177/CopyNE`; code and checkpoint are used strictly for academic evaluation.
