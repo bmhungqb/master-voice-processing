@@ -123,7 +123,55 @@
   \vfill{\scriptsize AR: author-reported.}
 \end{frame}
 
-\begin{frame}{Group B: \todo{CLAS / CopyNE}}\todo{}\end{frame}
+\begin{frame}{Group B1: CopyNE (ACL 2024, A*)}
+  \noindent{\Large {\fontencoding{T1}\selectfont \emph{w\=eix\`{\i}n pi\`an} (``WeChat chip'')\ \(\longrightarrow\)\ \textbf{w\=eix\={\i}npi\`an} (Microchip)}}\par
+  {\footnotesize AISHELL-1 Mandarin utterance (romanized) from our CopyNE demo.}
+  \smallskip
+
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Main idea}
+    \begin{itemize}
+      \item Extends CLAS~\cite{pundak2018} attention biasing so the decoder copies an \textbf{entire entity} in one step.
+      \item Confidence threshold $\gamma{=}0.9$ filters weak copies into character decoding.
+    \end{itemize}
+
+    \column{.47\textwidth}
+    \textbf{Pros / Cons}
+    \begin{itemize}
+      \item[+] Eliminates character homophone errors inside names; swap list without retraining.
+      \item[--] Offline beam search; noisy lists and non-NE false alarms hurt accuracy.
+    \end{itemize}
+  \end{columns}
+  \smallskip
+
+  \textbf{AISHELL-NE NE-CER (6L)}\quad Baseline \authorrep{14.03\%} \(\longrightarrow\)
+  CLAS \authorrep{13.12\%} \(\longrightarrow\) CopyNE \textbf{\authorrep{4.21\%}}~\cite{lin2024copyne}
+  \vfill{\scriptsize AR: author-reported.}
+\end{frame}
+
+\begin{frame}{Group B2: MaLa-ASR (Interspeech 2024, A)}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Main idea}
+    \begin{itemize}
+      \item Frozen WavLM-Large encoder + lightweight projector (15.7M) + frozen Vicuna-7B LLM (optional LoRA).
+      \item Inserts OCR keywords from presentation slides directly into the LLM instruction prompt.
+    \end{itemize}
+
+    \column{.47\textwidth}
+    \textbf{Pros / Cons}
+    \begin{itemize}
+      \item[+] Large B-WER drop with tiny U-WER cost; stays stable when test keywords are absent.
+      \item[--] High 7B decoding cost; long lists exceed prompt length and motivate Group~D1 retrieval.
+    \end{itemize}
+  \end{columns}
+  \medskip
+
+  \textbf{SlideSpeech L95 Test B-WER}\quad No keywords \authorrep{9.52\%} \(\longrightarrow\)
+  + Keywords \authorrep{5.47\%} \(\longrightarrow\) + LoRA \textbf{\authorrep{4.89\%}}~\cite{yang2024malaasr}
+  \vfill{\scriptsize AR: author-reported.}
+\end{frame}
 \begin{frame}{Group C: CTC-based Word Spotter (Interspeech 2024)}
   \noindent{\Large \emph{pie torch}\ \(\longrightarrow\)\ \textbf{pytorch}}\par
   {\footnotesize Greedy transcript and CTC-WS output from our GTC tutorial run.}
@@ -231,7 +279,8 @@
     Group & Example & Use of the vocabulary\\
     \midrule
     A & Shallow fusion~\cite{zhao2019} & Boost matching paths during beam search.\\
-    B & CopyNE~\cite{lin2024copyne} & Copy a dictionary entry during decoding.\\
+    B1 & CopyNE~\cite{lin2024copyne} & Copy a dictionary entity in one decoding step.\\
+    B2 & MaLa-ASR~\cite{yang2024malaasr} & Pass OCR slide keywords in a Speech-LLM prompt.\\
     \textbf{C} & \textbf{CTC-WS}~\cite{andrusenko2024ctcws} & Replace words in a time span after greedy decoding.\\
     \textbf{C} & \textbf{Generative annotation}~\cite{luo2025genannotation} & Mark a transcript span for a name retrieved by sound.\\
     D & BR-ASR~\cite{gong2025brasr} & Select a short list before prompting the recognizer.\\
@@ -240,28 +289,74 @@
 \end{frame}
 
 \section{Experiments}
-\begin{frame}{Demo: Selected Paper}
+\begin{frame}{Demo: CopyNE Setup}
   \begin{itemize}
-    \item CopyNE copies named entities from a supplied dictionary~\cite{lin2024copyne}.
-    \item \todo{Setup: Colab/Kaggle T4, data}
+    \item \textbf{Model:} Released 12-layer Conformer \texttt{CopyNE}$\dagger$ (\texttt{avg.model}, 236.5~MB, beam 10, \texttt{seed=1}).
+    \item \textbf{Environment:} Single NVIDIA RTX~2060 SUPER (8~GB VRAM, WSL2 Ubuntu~24.04, PyTorch 2.0.1 + CUDA~11.7).
+    \item \textbf{Data:} AISHELL-1 official test (\texttt{test-ne}: 2{,}244 utts / 1{,}186 NEs; \texttt{test\_addne}: 7{,}176 utts, 4{,}800 non-NE).
+    \item \textbf{Checks:} 4 decoding modes + copy threshold $\gamma$ (0.0--0.99) and dictionary scale ($\times 0.85$--$\times 4$).
+    \item \textbf{Fixes:} Pinned legacy deps, WSL2 cuDNN path, SLR33 mirror, and \texttt{<unk>} empty-dict crash.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Demo: Results}
-  \centering\small
-  \begin{tabular}{@{}l c c c@{}}
+\begin{frame}{Demo: CopyNE Results on AISHELL-1}
+  \centering\footnotesize
+  \begin{tabular}{@{}l r r r r@{}}
     \toprule
-    & WER/CER & B-WER / NE-CER & U-WER \\
+    \textbf{Mode} & \textbf{test-ne CER} & \textbf{NE-CER} & \textbf{Non-NE CER} & \textbf{Non-NE FA} \\
     \midrule
-    Without biasing & \ours{\todo{}} & \ours{\todo{}} & \ours{\todo{}} \\
-    With biasing    & \ours{\todo{}} & \ours{\todo{}} & \ours{\todo{}} \\
-    Paper         & \authorrep{\todo{}} & \authorrep{\todo{}} & \authorrep{\todo{}} \\
+    CTC greedy          & \ours{6.69} & \ours{10.45} & \ours{4.18} & \textbf{\ours{1}} \\
+    Attn (no dict)      & \ours{8.69} & \ours{18.61} & \textbf{\ours{3.64}} & \ours{2} \\
+    Attn ($+$dict)      & \ours{5.21} & \ours{6.47}  & \ours{3.90} & \ours{39} \\
+    CopyNE ($\gamma{=}0.9$) & \textbf{\ours{4.66}} & \textbf{\ours{2.50}} & \ours{4.70} & \ours{220} \\
+    \midrule
+    CopyNE$\dagger$ (paper~\cite{lin2024copyne}) & \authorrep{5.05} & -- & -- & -- \\
     \bottomrule
-  \end{tabular}\\[4pt]
-  {\scriptsize AR: author-reported. OUR: our own runs.}
+  \end{tabular}\\[6pt]
+  \raggedright
+  {\footnotesize AISHELL-1 \texttt{test-ne} (2{,}244 utts) and \texttt{test\_addne} non-NE subset (4{,}800 utts);
+  CER (\%), FA = non-NE utts with spurious copies; \texttt{seed=1}, beam 10, $n{=}1$.
+  AR: author-reported, OUR: our own runs.}\\[6pt]
+  \textbf{Takeaway:} Entity copying cuts NE-CER by \ours{76\%} relative over CTC (\ours{10.45\%} $\rightarrow$ \ours{2.50\%}),
+  at the cost of \ours{220} non-NE false alarms.
 \end{frame}
 
-\begin{frame}{Demo: Qualitative Examples}\todo{reference / baseline / with biasing}\end{frame}
+\begin{frame}{Demo: Threshold and Dictionary Scaling}
+  \centering
+  \includegraphics[width=.62\textwidth]{copyne_dict_size.png}\\[2pt]
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Threshold $\gamma$:} \texttt{0.0} gives \ours{735} FA; \texttt{0.9} balances CER (\ours{4.66\%}) and NE-CER (\ours{2.50\%}); \texttt{0.99} cuts FA to \ours{63}.
+    \item \textbf{Dict scale ($\times 4$):} 4{,}744 entries raise CER (\ours{4.66\%} $\rightarrow$ \ours{6.08\%}) and FA (\ours{131} $\rightarrow$ \ours{261}).
+    \item \textbf{Motivation:} Unfiltered lists hurt accuracy, motivating our CTC-WS ablation next.
+  \end{itemize}
+  \vfill
+  {\scriptsize AISHELL-1 \texttt{test-ne}, \texttt{copy\_attention}, $\gamma{=}0.9$ (plot), \texttt{seed=1}, beam 10, $n{=}1$. OUR: our own runs.}
+\end{frame}
+
+\begin{frame}{Demo: CopyNE Qualitative Examples}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.17\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.29\textwidth} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Case} & \textbf{Reference} & \textbf{Baseline} & \textbf{CopyNE ($\gamma{=}0.9$)} \\
+    \midrule
+    Homophone \newline (\texttt{W0179}) &
+      {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} &
+      {\fontencoding{T1}\selectfont CTC/Attn($+$dict): \emph{D\`eng Y\`us\=ong} (\emph{y\`u} ``jade'')} &
+      {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} (exact) \\
+    LM prior \newline (\texttt{W0284}) &
+      {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (Microchip) &
+      {\fontencoding{T1}\selectfont Attn($\pm$dict): \emph{w\=eix\`{\i}n pi\`an} (``WeChat chip'')} &
+      {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (exact) \\
+    Non-NE FA \newline (\texttt{W0122}) &
+      {\fontencoding{T1}\selectfont \emph{su\={\i}r\'an}} (``although'', no NE) &
+      {\fontencoding{T1}\selectfont Attn(no dict): \emph{su\={\i}r\'an}} (exact) &
+      {\fontencoding{T1}\selectfont \textbf{S\=un Y\'ang}} (swimmer, false alarm) \\
+    \bottomrule
+  \end{tabularx}\\[8pt]
+  {\footnotesize Romanized Mandarin Pinyin from AISHELL-1 \texttt{test-ne} / \texttt{test\_addne};
+  original Chinese transcripts are in \texttt{code/copyne/results/qualitative.md}.}
+\end{frame}
 
 % Ablation is part of Experiments
 \begin{frame}{CTC-WS ablation: global or per-speaker lists?}

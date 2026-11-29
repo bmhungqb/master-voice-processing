@@ -87,11 +87,137 @@ We survey two A-ranked Interspeech papers and one recent preprint.
    greedy decoding can hurt words outside the list; boosting weights are tuned on development sets.}
   {Shows how far shallow fusion has been pushed in engineering terms; used as a reference, not as a counted paper.}
 
-\subsection{Group B: Dedicated Biasing Modules}
-\paperbox{\todo{CLAS}~\cite{pundak2018}}
-  {\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}
-\paperbox{CopyNE~\cite{lin2024copyne}}
-  {ACL 2024 (A*), \todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{}}{\todo{candidate for demo/ablation}}
+\subsection{Group B: In-model Biasing}\label{sec:group-b}
+Group~B incorporates the contextual vocabulary directly into the neural recognizer during both
+training and inference, avoiding external rescoring weights. It splits into two sub-approaches:
+\textbf{B1} augments an end-to-end ASR backbone with a dedicated biasing module such as a bias
+encoder or an entity copy mechanism~\cite{pundak2018,lin2024copyne}, while \textbf{B2} places
+domain keywords inside the instruction prompt of a speech large language model
+(Speech-LLM)~\cite{yang2024malaasr}. As a concrete formulation of B1 whole-entity copying,
+CopyNE~\cite{lin2024copyne} unifies token generation over the character vocabulary $\mathcal{V}$
+and entity copying from the dictionary $E$ (with null option $\emptyset$) at decoding step $u$:
+\begin{equation}\label{eq:copyne}
+  Q(i \mid \hat{y}_{\le u}) =
+  \begin{cases}
+    P_c(\emptyset \mid \hat{y}_{\le u})\, P(i \mid \hat{y}_{\le u}, E), & i \in \mathcal{V}, \\
+    P_c(i \mid \hat{y}_{\le u}), & i \in E,\; i \neq \emptyset,
+  \end{cases}
+\end{equation}
+where $\hat{y}_{\le u}$ is the decoded prefix, $P_c(i \mid \hat{y}_{\le u})$ is the dot-product
+copy attention distribution over $E$, $P(i \mid \hat{y}_{\le u}, E)$ is the dictionary-conditioned
+character posterior, and $Q$ is maximized via beam search~\cite{lin2024copyne}.
+Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying recent works
+(CopyNE, ACL 2024, rank A*; MaLa-ASR, Interspeech 2024, rank A).
+
+\paperbox{CLAS: Deep Context End-to-End Contextual ASR~\cite{pundak2018}}
+  {Pundak et al.\ (Google), IEEE SLT 2018, pp.~418--425, unranked. Included as the foundational
+   milestone of Group~B1 (outside the 3--5 year threshold). No official code released.}
+  {Replace shallow-fusion rescoring with an all-neural contextual attention network, Contextual
+   Listen, Attend and Spell (CLAS), jointly trained to attend to an open-vocabulary list of
+   n-gram bias phrases during decoding~\cite{pundak2018}.}
+  {A 58M-parameter LAS model (10 unidirectional LSTM encoder layers, 4-head audio attention,
+   4-layer LSTM decoder) adds a 1-layer 512-unit LSTM \emph{bias encoder} that embeds each phrase
+   into a fixed vector alongside a learnable \texttt{no-bias} embedding $h_{\mathrm{nb}}^z$.
+   Additive bias attention computes a context vector combined with the audio context at each
+   decoder step. During training, batch n-grams are sampled with keep probability $P_{\mathrm{keep}}{=}0.5$,
+   and matched spans append a special \texttt{</bias>} target symbol. For large lists,
+   \emph{Bias-Conditioning} activates a phrase only after its prefix appears in the partial
+   hypothesis~\cite{pundak2018}.}
+  {Trained on ${\sim}25{,}000$~h (33M English utterances). In bias-free tests, CLAS evaluated
+   without phrases (CLAS-NB) outperforms vanilla LAS on Voice Search (\authorrep{6.9\%} to
+   \authorrep{6.4\%} WER) and Dictation (\authorrep{5.5\%} to \authorrep{4.5\%}). On contextual
+   TTS sets (CLAS-NB / LAS+OTF / CLAS): Songs (avg.~303 phrases)
+   \authorrep{18.7\%} / \authorrep{9.4\%} / \authorrep{6.9\%}, Contacts (avg.~75)
+   \authorrep{28\%} / \authorrep{17.7\%} / \authorrep{7.9\%}, and Talk-To (avg.~3,255)
+   \authorrep{10.8\%} / \authorrep{5.2\%} / \authorrep{14\%}---where CLAS degrades on 3k+ phrases,
+   and Bias-Conditioning lowers Talk-To WER to \authorrep{7.4\%} (\authorrep{5.6\%} with OTF
+   rescoring)~\cite{pundak2018}.}
+  {Fully end-to-end; supports arbitrary out-of-vocabulary phrases without retraining; learns when
+   to suppress biasing via the \texttt{no-bias} option.}
+  {Attention weights blur as the bias list exceeds roughly 1{,}000 phrases unless prefix
+   conditioning or OTF rescoring is added; entities are still emitted token by token, leaving
+   partial character errors possible; no public code or checkpoint.}
+  {Establishes the B1 attention-biasing paradigm and baseline that CopyNE extends by copying
+   complete entities~\cite{lin2024copyne}.}
+
+\paperbox{CopyNE: Better Contextual ASR by Copying Named Entities~\cite{lin2024copyne}}
+  {Zhou et al.\ (Soochow University \& Huawei Cloud), ACL 2024 (Long Papers), pp.~2675--2686,
+   rank A*. Code, manifests and pretrained checkpoint (\texttt{avg.model}) at
+   \url{https://github.com/zsLin177/CopyNE}.}
+  {Treat each named entity in the dictionary as an indivisible unit rather than predicting its
+   characters one by one, letting the decoder either emit a character or copy an entire entity
+   span in a single step (Eq.~\ref{eq:copyne})~\cite{lin2024copyne}.}
+  {Built on a joint CTC--attention encoder--decoder (6-layer Transformer in main ablations;
+   12-layer Conformer with top-10 epoch averaging denoted CopyNE$\dagger$). A 3-layer LSTM
+   NE encoder embeds every dictionary entry $e_i \in E$ (plus null entity $e_0{=}\emptyset$).
+   Dot-product attention between the decoder state and entity embeddings yields both the copy
+   distribution $P_c(e_i \mid \hat{y}_{\le u})$ and a weighted dictionary vector $r_u$ concatenated
+   with the decoder hidden state. Training minimizes joint CTC, Transformer and copy losses with
+   in-batch negative sampling ($\beta{=}2$); at inference, beam search (size 10) filters
+   low-confidence copies whenever $\max_{i \neq \emptyset} P_c(i \mid \hat{y}_{\le u}) < \gamma$
+   (default $\gamma{=}0.9$)~\cite{lin2024copyne}.}
+  {Mandarin AISHELL-1, ST-CMDS and English Eng (Whisper-small). On AISHELL-NE Test (6-layer
+   models), CER drops from \authorrep{9.00\%} (Joint CTC-Transformer), \authorrep{8.73\%} (CLAS)
+   and \authorrep{8.00\%} (CBA) to \authorrep{6.92\%}, while NE-CER drops from
+   \authorrep{14.03\%} / \authorrep{13.12\%} / \authorrep{9.44\%} to \authorrep{4.21\%}
+   (\authorrep{55.4\%} relative reduction over CBA; dropping $r_u$ raises NE-CER to
+   \authorrep{5.27\%}). CopyNE$\dagger$ reaches \authorrep{5.03\%} CER on AISHELL Test and
+   \authorrep{5.05\%} on AISHELL-NE Test (NE-CER not tabulated). Scaling the dictionary
+   to $\times 4$ (+6k noisy NEs) raises 6-layer CopyNE CER to \authorrep{7.66\%} and NE-CER to
+   \authorrep{5.56\%}, while 15\% OOD ($\times 0.85$) raises NE-CER to \authorrep{5.83\%}.
+   On Eng-NE Test with Whisper-small, WER falls from \authorrep{8.71\%} to \authorrep{7.78\%} and
+   NE-WER from \authorrep{26.61\%} to \authorrep{22.09\%}~\cite{lin2024copyne}.}
+  {Atomic copying avoids character-level homophone slips inside multi-character names; dynamic JSON
+   dictionaries swap cleanly without retraining; public checkpoint and entity manifests enable direct
+   reproduction.}
+  {Offline beam search (non-streaming); requires entity-annotated training corpora; large distractor
+   lists raise error rates and non-NE speech can suffer false-alarm copies when acoustic segments
+   resemble dictionary names; repository has no explicit license file.}
+  {Selected system for our runnable demo and inference-time threshold/dictionary-scaling evaluation
+   in Section~\ref{sec:exp}.}
+
+\paperbox{MaLa-ASR: Multimedia-Assisted LLM-Based ASR~\cite{yang2024malaasr}}
+  {Yang et al.\ (Shanghai Jiao Tong Univ.\ \& Alibaba), Proc.\ Interspeech 2024, pp.~2405--2409,
+   rank A. Code in SLAM-LLM at
+   \url{https://github.com/X-LANCE/SLAM-LLM/tree/main/examples/mala_asr_slidespeech}.}
+  {Pass auxiliary slide keywords (OCR text extracted from presentation video frames) directly inside
+   the text instruction prompt of an LLM-based ASR model, leveraging the LLM's language
+   understanding without a dedicated bias encoder~\cite{yang2024malaasr}.}
+  {A frozen 16~kHz WavLM-Large speech encoder (315.5M parameters, 50~Hz features) feeds a lightweight
+   trainable projector (1-D convolution downsampling 50~Hz to 10~Hz followed by two linear layers,
+   15.7M parameters) mapped into the embedding space of a frozen Vicuna-7B LLM (6.7B parameters),
+   with optional LoRA adapters (rank 32, 33.6M parameters). Speech embeddings and tokenized prompt
+   keywords (``The keywords are \dots'') are concatenated and decoded autoregressively with beam
+   size 4~\cite{yang2024malaasr}.}
+  {SlideSpeech L95 (473~h train; dev 5.07~h, test 8.75~h) and S95 (161~h train). On L95 test
+   (Table~1), the SlideSpeech baseline scores \authorrep{12.89\%} WER (\authorrep{12.70\%} B-WER).
+   MaLa-ASR without keywords reaches \authorrep{9.34\%} WER, \authorrep{9.33\%} U-WER,
+   \authorrep{9.52\%} B-WER and \authorrep{90.64\%} recall; prompting with keywords improves test
+   WER to \authorrep{9.14\%}, cuts B-WER to \authorrep{5.47\%} and raises recall to
+   \authorrep{94.87\%} (U-WER \authorrep{9.42\%}), while adding LoRA reaches \authorrep{8.46\%} WER,
+   \authorrep{8.73\%} U-WER, \authorrep{4.89\%} B-WER and \authorrep{95.31\%} recall. Averaged over
+   dev and test, keywords reduce B-WER relatively by \authorrep{46.0\%} on L95 and \authorrep{44.2\%}
+   on S95. A keyword-trained model remains stable when keywords are absent at test time
+   (\authorrep{9.47\%} test WER vs.\ \authorrep{9.34\%}), whereas zero-shot keyword prompting without
+   matching training degrades (\authorrep{9.64\%}); prior-utterance text history brings no gain
+   (\authorrep{9.38\%})~\cite{yang2024malaasr}.}
+  {Minimal architecture overhead (15.7M trainable projector parameters on frozen speech/LLM
+   backbones); large relative B-WER reduction with little U-WER degradation; safe fallback when
+   keywords are unavailable.}
+  {Autoregressive 7B LLM decoding incurs high memory and latency; assumes clean per-segment slide
+   keywords and English conference talks; cannot pack thousands of unfiltered entities into the
+   prompt, creating the scaling bottleneck solved by Group~D1 retrievers~\cite{yang2024malaasr}.}
+  {Illustrates Group~B2 prompt-based contextualization and directly motivates Group~D1 shortlisting
+   (BR-ASR, RECAST) when vocabularies exceed a single slide's keyword budget.}
+
+\paragraph{Comparing B1 and B2.} Dedicated B1 modules~\cite{pundak2018,lin2024copyne} keep total model
+size compact (tens to a few hundred million parameters) and couple dictionary representations with
+decoder states, whereas B2 prompt-based Speech-LLMs~\cite{yang2024malaasr} trade 7B-scale compute for
+strong zero-engineering textual integration. Both sub-groups assume contextual training and suffer when
+fed thousands of irrelevant entries---a pattern confirmed by our CopyNE scaling sweep
+(Section~\ref{sec:exp}). For Vietnamese, we found no B1/B2 contextual-ASR benchmark in recent top
+venues; because Mandarin and Vietnamese share monosyllabic structure and dense homophone confusion,
+the AISHELL-1 findings on CopyNE are directly informative for Vietnamese named entities.
 
 \subsection{Group C: Post-recognition Correction}\label{sec:group-c}
 In a GTC tutorial clip, greedy ASR wrote \emph{pie torch} for \emph{pytorch}.
@@ -369,8 +495,10 @@ and AISHELL named-entity character error use different corpora and scoring units
 \midrule
 Zhao et al.~\cite{zhao2019} & A & Interspeech 2019 & No (FST built per list) & Not specified & Simple, model-agnostic; needs tuned $\lambda$ and context prefixes \\
 Le et al.~\cite{le2021triebias} & A & Interspeech 2021 & Deep biasing: yes; WFST: no & Yes & Strong and small, but deep biasing degrades on long lists \\
-CopyNE~\cite{lin2024copyne} & B & ACL 2024 & Yes & Not specified &
-  Copies complete names. Distractors can hurt accuracy. \\
+CopyNE~\cite{lin2024copyne} & B1 & ACL 2024 & Yes & No (offline beam search) &
+  Copies complete names; large distractor lists and non-NE false alarms hurt accuracy. \\
+MaLa-ASR~\cite{yang2024malaasr} & B2 & Interspeech 2024 & Yes (projector / LoRA) & No (offline LLM) &
+  Uses slide OCR keywords in LLM prompt; strong B-WER drop; high 7B inference cost. \\
 CTC-WS~\cite{andrusenko2024ctcws} & C & Interspeech 2024 & No & Offline merge &
   Fast local edits. Needs a CTC head. \\
 Luo et al.~\cite{luo2025genannotation} & C & EMNLP 2025 & Yes & Per segment &

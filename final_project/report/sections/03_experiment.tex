@@ -1,49 +1,225 @@
 \section{Experiments}\label{sec:exp}
 
 \subsection{Selected paper}
-We use CopyNE~\cite{lin2024copyne} (Group B1, ACL 2024, rank A*) for the demo and the ablation study.
-The other candidate was the CTC-based word spotter~\cite{andrusenko2024ctcws} (Group C). In favour of CopyNE:
+We select \textbf{CopyNE}~\cite{lin2024copyne} (Group~B1, ACL 2024, rank A*) for the runnable
+contextual ASR demo and sensitivity checks, while the CTC-based word spotter
+(\textbf{CTC-WS})~\cite{andrusenko2024ctcws} (Group~C, Interspeech 2024, rank A) serves as our
+main ablation study and verifier analysis (Section~\ref{sec:analysis}). In favour of CopyNE for the
+demo:
 \begin{itemize}
-  \item The authors release code, a checkpoint and the evaluation manifests with annotated entities
-    (\texttt{test-ne}: 2244 utterances, 3082 entities), so the paper's metrics can be recomputed.
-  \item Evaluation is inference only, so it should fit a free T4 GPU (to be confirmed by the first run); training needs 4 GPUs and is not repeated.
-  \item The context is a plain entity dictionary (a JSON file), so ablations on dictionary size and on the copy
-    mechanism need no retraining.
-  \item NE-CER measures errors on the entities directly, which is what context-aware ASR aims to reduce.
+  \item The authors release source code, a pretrained checkpoint (\texttt{avg.model}) and
+    entity-annotated AISHELL-1 manifests (\texttt{test-ne}: 2{,}244 utterances, 3{,}082 entity
+    mentions; \texttt{test\_addne}: 7{,}176 utterances), allowing direct metric recomputation.
+  \item Evaluation is inference-only and fits cleanly on a single 8~GB GPU without repeating the
+    multi-GPU training run.
+  \item Context is supplied as a plain JSON entity dictionary, enabling copy-threshold ($\gamma$) and
+    dictionary-scaling sweeps with no retraining.
+  \item Named-entity CER (NE-CER), exact match and false-alarm counts separate entity gains from
+    non-entity side effects.
 \end{itemize}
-Known limits: the data are Mandarin (AISHELL-1), the upstream repository has no license file, and the paper reports
-that many noisy dictionary entries hurt accuracy. \todo{Outcome of the first GPU run: checkpoint downloaded, smoke test passed or failed.}
+Known limits: the benchmark is Mandarin (AISHELL-1), the upstream repository has no license file, and
+many noisy dictionary entries degrade accuracy~\cite{lin2024copyne}. On our single-GPU run, the
+\texttt{avg.model} checkpoint (236.5~MB, 12-layer Conformer \texttt{CopyNE}$\dagger$) downloaded
+cleanly, all 20 AISHELL-1 test speakers (7{,}176 utterances) passed integrity verification, and all
+four decoding modes plus the $\gamma$ and dictionary-size sweeps completed without error.
 
 \subsection{Experimental setup}
 \begin{itemize}
-  \item Platform: \todo{Colab / Kaggle, T4 GPU}
-  \item Library versions, seed: \todo{}
-  \item Data: \todo{LibriSpeech test + rare-word list / AISHELL-1 + NE dictionary}
-  \item Metrics: \todo{WER, B-WER/U-WER, precision/recall/F1, false alarm / CER, NE-CER}
-  \item Code: \texttt{code/copyne/}
+  \item \textbf{Platform:} Windows~11 host running WSL2 (Ubuntu~24.04) with a single NVIDIA GeForce
+    RTX~2060 SUPER GPU (8~GB VRAM, CUDA~11.7 runtime).
+  \item \textbf{Library versions, seed:} Python~3.10.20, \texttt{torch==\allowbreak 2.0.1+cu117},
+    \texttt{torchaudio==\allowbreak 2.0.2}, \texttt{transformers==\allowbreak 4.27.2},
+    \texttt{gradio==\allowbreak 3.50.2} (full 92-package list in
+    \texttt{code/\allowbreak copyne/\allowbreak results/\allowbreak env.txt}). We pin upstream
+    \texttt{zsLin177/\allowbreak CopyNE} at \texttt{e6c0c574} and decode with
+    \texttt{conf/\allowbreak copyne-\allowbreak conformer.yaml}, \texttt{multi\_char.vocab}
+    (4{,}419 tokens), \texttt{beam\_size=10}, and \texttt{seed=1} ($n{=}1$ run per setting).
+  \item \textbf{Data:} AISHELL-1 official test split (20 speakers, 7{,}176 utterances) with upstream
+    entity manifests: \texttt{test-ne} (2{,}244 entity-bearing utterances, 3{,}082 mentions,
+    1{,}186 unique entities in \texttt{test\_ne.vocab}) and \texttt{test\_addne} (7{,}176
+    utterances: 2{,}376 with \texttt{ne\_lst} containing 3{,}393 mentions including 311
+    single-character entities, plus 4{,}800 entity-free utterances). Disjoint distractors for
+    scaling come from \texttt{train\_ne.vocab}.
+  \item \textbf{Metrics:} Overall CER (\%), split on \texttt{test\_addne} into NE-utterance CER
+    and non-NE-utterance CER; NE-CER (\%) via upstream \texttt{compute-necer.sh}; named-entity
+    exact-match rate (NE-EM, \%); and false alarms (FA: excess dictionary insertions beyond gold
+    mentions, plus non-NE utterance counts).
+  \item \textbf{Code:} \texttt{code/copyne/} (setup, data, evaluation, sweep, plotting scripts and
+    interactive Gradio notebook \texttt{01\_copyne\_setup\_baseline.ipynb}).
 \end{itemize}
 
 \subsection{Demo}
 \subsubsection{Baseline results}
+We evaluate four inference modes using the exact same released \texttt{CopyNE}$\dagger$
+checkpoint: acoustic-only \texttt{ctc\_greedy\_search}, dictionary-free beam-10 attention
+(\texttt{attention\_nodict}, implemented via a zero-occurrence in-vocab dummy dictionary equivalent
+to $E{=}\{\emptyset\}$), soft dictionary attention (\texttt{attention}, $r_u$ without copying), and
+full CopyNE (\texttt{copy\_attention}, $\gamma{=}0.9$). Tables~\ref{tab:demo-ne}
+and~\ref{tab:demo-addne} keep our single-seed runs (\ours{}) in separate rows from the
+author-reported numbers (\authorrep{}), and Fig.~\ref{fig:copyne-modes} visualizes both splits side
+by side.
+
 \begin{table}[h]
-\centering
-\begin{tabular}{@{}l c c c@{}}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c@{}}
 \toprule
-\textbf{Configuration} & \textbf{WER/CER} & \textbf{B-WER / NE-CER} & \textbf{U-WER} \\
+\textbf{Configuration} & \textbf{CER (\%)} & \textbf{NE-CER (\%)} & \textbf{NE-EM (\%)} & \textbf{FA (mentions)} \\
 \midrule
-Without biasing (ours) & \ours{\todo{}} & \ours{\todo{}} & \ours{\todo{}} \\
-With biasing (ours)    & \ours{\todo{}} & \ours{\todo{}} & \ours{\todo{}} \\
-With biasing (paper)   & \authorrep{\todo{}} & \authorrep{\todo{}} & \authorrep{\todo{}} \\
+\texttt{ctc\_greedy\_search} (no dict) & \ours{6.69} & \ours{10.45} & \ours{76.90} & \ours{18} \\
+\texttt{attention\_nodict} ($E{=}\{\emptyset\}$) & \ours{8.69} & \ours{18.61} & \ours{65.02} & \ours{22} \\
+\texttt{attention} ($+$dict, $r_u$ only) & \ours{5.21} & \ours{6.47} & \ours{84.30} & \ours{48} \\
+\texttt{copy\_attention} ($+$dict, $\gamma{=}0.9$) & \textbf{\ours{4.66}} & \textbf{\ours{2.50}} & \textbf{\ours{94.52}} & \ours{131} \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Author-reported on AISHELL-NE Test~\cite{lin2024copyne} (Tables~1--2; separate protocol)}} \\
+Joint CTC-Transformer (6L) & \authorrep{9.00} & \authorrep{14.03} & -- & -- \\
+CLAS (6L) & \authorrep{8.73} & \authorrep{13.12} & -- & -- \\
+CBA (6L) & \authorrep{8.00} & \authorrep{9.44} & -- & -- \\
+CopyNE (6L) & \authorrep{6.92} & \authorrep{4.21} & -- & -- \\
+CopyNE$\dagger$ (12L Conformer, avg.\ 10 ep.) & \authorrep{5.05} & -- & -- & -- \\
 \bottomrule
 \end{tabular}
-\caption{Demo results. AR: author-reported, OUR: our own runs.}\label{tab:demo}
+\caption{Demo results on AISHELL-1 \texttt{test-ne} (2{,}244 utterances, 3{,}082 mentions,
+1{,}186-entry dictionary; \texttt{seed=1}, \texttt{beam\_size=10}, $n{=}1$; throughput
+\ours{155.03}~sents/s for CTC vs.\ \ours{24.33}~sents/s for \texttt{copy\_attention}).
+AR: author-reported, OUR: our own runs.}\label{tab:demo-ne}
 \end{table}
 
+On \texttt{test-ne} (Table~\ref{tab:demo-ne}), enabling whole-entity copying reduces NE-CER from
+\ours{10.45\%} (CTC greedy) and \ours{6.47\%} (soft $r_u$ attention) down to \ours{2.50\%}---a
+\ours{76.1\%} relative reduction over CTC---while lifting exact-match entity recall to
+\ours{94.52\%}. However, evaluating on all 7{,}176 utterances of \texttt{test\_addne}
+(Table~\ref{tab:demo-addne}, which adds 4{,}800 entity-free sentences) reveals a clear precision
+trade-off: \texttt{copy\_attention} achieves the best NE-utterance CER (\ours{4.77\%}) and NE-CER
+(\ours{2.73\%}), yet false-alarm copies on \ours{220} non-NE utterances (\ours{224} spurious
+mentions) raise non-NE CER from \ours{3.64\%} to \ours{4.70\%}, leaving soft \texttt{attention}
+lowest in aggregate CER (\ours{4.39\%} vs.\ \ours{4.72\%}).
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\textbf{Configuration} & \textbf{CER} & \textbf{NE-utt} & \textbf{Non-NE} & \textbf{NE-CER} & \textbf{FA (non-NE)} \\
+\midrule
+\texttt{ctc\_greedy\_search} & \ours{5.07} & \ours{6.67} & \ours{4.18} & \ours{10.36} & \ours{20} (\ours{1}) \\
+\texttt{attention\_nodict} & \ours{5.39} & \ours{8.54} & \textbf{\ours{3.64}} & \ours{18.31} & \ours{25} (\ours{2}) \\
+\texttt{attention} ($+$dict) & \textbf{\ours{4.39}} & \ours{5.26} & \ours{3.90} & \ours{6.56} & \ours{94} (\ours{39}) \\
+\texttt{copy\_attention} ($\gamma{=}0.9$) & \ours{4.72} & \textbf{\ours{4.77}} & \ours{4.70} & \textbf{\ours{2.73}} & \ours{369} (\ours{220}) \\
+\midrule
+CopyNE$\dagger$ (paper AISHELL Test~\cite{lin2024copyne}) & \authorrep{5.03} & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{Full-test results on AISHELL-1 \texttt{test\_addne} (7{,}176 utterances: 2{,}376 with NEs
+and 4{,}800 without NEs; \texttt{seed=1}, \texttt{beam\_size=10}, $n{=}1$; all error rates in \%;
+FA shows total mentions and entity-free utterances affected).
+AR: author-reported, OUR: our own runs.}\label{tab:demo-addne}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.94\textwidth]{copyne_modes.png}
+\caption{Error rates across the four CopyNE decoding modes on AISHELL-1 \texttt{test-ne} and
+\texttt{test\_addne} (\texttt{seed=1}, \texttt{beam\_size=10}, $n{=}1$; our runs; dashed lines
+mark author-reported CopyNE$\dagger$ CER~\cite{lin2024copyne}).}\label{fig:copyne-modes}
+\end{figure}
+
+To verify how inference knobs govern this trade-off without retraining, we swept both the copy
+confidence threshold $\gamma$ and the dictionary size on \texttt{test-ne}
+(Fig.~\ref{fig:copyne-sweeps}, \texttt{seed=1}, $n{=}1$). Raising $\gamma$ from \texttt{0.0} to
+\texttt{0.99} monotonically cuts false alarms from \ours{735} (\ours{8.69\%} CER) to \ours{63}
+(\ours{4.48\%} CER), with $\gamma{=}0.7$ minimizing NE-CER (\ours{2.37\%}, NE-EM \ours{95.68\%}, FA
+\ours{260}) and the paper's default $\gamma{=}0.9$ balancing \ours{4.66\%} CER, \ours{2.50\%} NE-CER
+and \ours{131} FA. Conversely, scaling the dictionary from $\times 1$ (1{,}186 entries) to
+$\times 4$ (4{,}744 entries via disjoint \texttt{train\_ne.vocab} distractors at $\gamma{=}0.9$)
+raises CER from \ours{4.66\%} to \ours{6.08\%}, NE-CER from \ours{2.50\%} to \ours{3.71\%} and FA
+from \ours{131} to \ours{261}, while dropping 15\% of gold entities ($\times 0.85$) increases NE-CER
+to \ours{3.30\%}. This matches the scaling trend reported for the 6-layer model~\cite{lin2024copyne}
+and motivates Group~D1 retrieval and our CTC-WS list-size ablation.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{copyne_gamma.png}
+  \caption{Copy threshold $\gamma \in \{0.0, 0.5, 0.7, 0.9, 0.99\}$.}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{copyne_dict_size.png}
+  \caption{Dictionary scale ($\times 0.85$ OOD to $\times 4$ distractors).}
+\end{subfigure}
+\caption{Sensitivity of \texttt{copy\_attention} on AISHELL-1 \texttt{test-ne} (\texttt{seed=1},
+\texttt{beam\_size=10}, $n{=}1$; our runs). Vertical dotted line in~(a) marks the paper's default
+$\gamma{=}0.9$~\cite{lin2024copyne}.}\label{fig:copyne-sweeps}
+\end{figure}
+
 \subsubsection{Qualitative examples}
-\todo{Reference / baseline / biased hypothesis for a few utterances.}
+Table~\ref{tab:demo-qual} summarizes three representative AISHELL-1 wins and one non-NE false alarm.
+For LaTeX font portability, utterances are shown in romanized Mandarin Pinyin with English glosses;
+exact Chinese character transcripts for all six inspected wins and two failures are recorded in
+\texttt{code/copyne/results/qualitative.md}.
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.22\textwidth} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Utterance / Gold NE} & \textbf{Baseline (CTC / Attn)} & \textbf{CopyNE ($\gamma{=}0.9$)} & \textbf{Observation} \\
+\midrule
+\texttt{BAC009S0764W0179} \newline Person: {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} &
+  {\fontencoding{T1}\selectfont CTC \& Attn($+$dict): \emph{D\`eng Y\`us\=ong} (\emph{y\`u} ``jade''); Attn(nodict): \emph{d\v{e}ng y\`u s\=ong}} &
+  {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} (exact) &
+  Whole-entity copying resolves an exact personal-name homophone. \\
+\texttt{BAC009S0764W0281} \newline Brand: {\fontencoding{T1}\selectfont \textbf{Tu\`ol\v{a}ng}} &
+  {\fontencoding{T1}\selectfont CTC \& Attn(nodict): \emph{T\`el\v{a}ng}; Attn($+$dict): \emph{Tu\`ol\v{a}n} (partial)} &
+  {\fontencoding{T1}\selectfont \textbf{Tu\`ol\v{a}ng}} (exact) &
+  Soft $r_u$ biasing still corrupts the second character; copy fixes the span. \\
+\texttt{BAC009S0764W0284} \newline Org: {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (Microchip) &
+  {\fontencoding{T1}\selectfont Attn(nodict) \& Attn($+$dict): \emph{w\=eix\`{\i}n pi\`an} (``WeChat chip'')} &
+  {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (exact) &
+  Overrides a strong language-model prior toward ``WeChat''. \\
+\texttt{BAC009S0764W0122} (\texttt{test\_addne}) \newline {\fontencoding{T1}\selectfont \emph{su\={\i}r\'an}} (``although'', no NE) &
+  {\fontencoding{T1}\selectfont Attn(nodict): \emph{su\={\i}r\'an} (exact, no NE)} &
+  {\fontencoding{T1}\selectfont \textbf{S\=un Y\'ang}} (swimmer, false alarm) &
+  Honest failure: acoustic similarity triggers a spurious copy on non-NE speech. \\
+\bottomrule
+\end{tabularx}
+\caption{Qualitative examples from our CopyNE demo on AISHELL-1 (romanized Pinyin; original Chinese
+characters are archived in \texttt{code/copyne/results/qualitative.md}).}\label{tab:demo-qual}
+\end{table}
 
 \subsubsection{Reproduction issues}
-\todo{Environment problems, differences from the numbers in the paper.}
+Five practical issues emerged when reproducing the released system end to end:
+\begin{enumerate}
+  \item \textbf{Dependency and WSL2 CUDA pins:} Upstream ships no \texttt{requirements.txt} and
+    conflicts on \texttt{torch==2.0.1} with \texttt{torchaudio==2.0.0}; we pinned Python~3.10.20
+    with \texttt{torchaudio==2.0.2} and \texttt{gradio==3.50.2}, and prepended
+    \texttt{/usr/lib/wsl/lib} plus venv \texttt{nvidia/*/lib} to \texttt{LD\_LIBRARY\_PATH} so
+    \texttt{libcudnn\_cnn\_infer.so.8} could locate \texttt{libcuda.so}.
+  \item \textbf{Broken AISHELL-1 download links:} \texttt{us.openslr.org} fails TLS verification
+    and OpenSLR mirrors throttle downloads, while \texttt{AISHELL/AISHELL-1} on Hugging Face lacks
+    test speakers \texttt{S0764..S0916}. Our \texttt{prepare\_data.py} pulls the verified
+    15.58~GB archive from \texttt{JazerJu/aishell1-full-slr33} with SHA-256 checks.
+  \item \textbf{Checkpoint mapping:} The single released Google Drive checkpoint (\texttt{avg.model})
+    is the 12-layer Conformer \texttt{CopyNE}$\dagger$
+    (\texttt{copyne-\allowbreak conformer.yaml}, \texttt{multi\_char.vocab}); the paper omits
+    \texttt{NE-CER} for this checkpoint.
+  \item \textbf{Dither variance and minor CER offset:} Upstream enables \texttt{dither=0.1} during
+    test-time filterbank extraction, making evaluation seed-dependent. Fixing \texttt{seed=1}, our
+    \texttt{copy\_attention} CER (\ours{4.66\%} / \ours{4.72\%}) differs slightly from the
+    paper's 3-seed average (\authorrep{5.05\%} / \authorrep{5.03\%}) due to seed dither variance and
+    the released checkpoint snapshot.
+  \item \textbf{No-dict coupling and \texttt{compute-necer.sh}:}
+    \texttt{LSTMContextCoder} crashes on an empty JSON dictionary and degrades catastrophically on
+    an \texttt{<unk>} placeholder (18 empty hypotheses, \ours{9.88\%} CER); using a zero-occurrence
+    in-vocab entry (\texttt{test-ne} / \texttt{test\_addne} exact $E{=}\{\emptyset\}$ equivalent)
+    avoids \texttt{<unk>} instability while still exhibiting elevated deletions (285 on
+    \texttt{test-ne}, \ours{8.69\%} CER) because the co-trained output layer expects non-null $r_u$
+    cues before entity boundaries. Separately, upstream \texttt{compute-necer.sh} strips 7 footer
+    lines (\texttt{head -n -7}), assuming both Mandarin and Other totals appear; our wrapper checks
+    mention completeness (3{,}082 / 3{,}393 mentions verified).
+\end{enumerate}
 
 \subsection{Ablation study}
 \subsubsection{Design}
