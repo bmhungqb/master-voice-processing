@@ -9,35 +9,36 @@ Upstream code: <https://github.com/zsLin177/CopyNE>, pinned at commit `e6c0c5744
 
 ```bash
 # 1. Build Python 3.10 venv, clone pinned upstream CopyNE, and download avg.model (236,477,669 bytes)
-WORK=/home/tqhung/copyne_work DOWNLOAD_CKPT=1 bash setup_env.sh
+export WORK=$HOME/copyne_work      # any folder with ~20 GB free
+DOWNLOAD_CKPT=1 bash setup_env.sh
 
 # 2. Download AISHELL-1 via HF mirror (or --tarballs-dir if S0764..S0916 are cached), extract test speakers,
 #    verify 0 missing wavs across test-ne (2,244 utts) and test_addne (7,176 utts), and delete the 15.58 GB .tgz
-/home/tqhung/copyne_work/venv310/bin/python prepare_data.py \
-  --repo /home/tqhung/copyne_work/CopyNE --source hf --delete-archive
+$WORK/venv310/bin/python prepare_data.py \
+  --repo $WORK/CopyNE --source hf --delete-archive
 
 # 3. 50-utterance smoke test (4 modes)
-/home/tqhung/copyne_work/venv310/bin/python run_demo.py \
-  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
-  --model-dir /home/tqhung/copyne_work/ckpt --manifest test-ne --limit 50 --batch-size 16 --seed 1 --out /home/tqhung/copyne_work/runs/smoke
+$WORK/venv310/bin/python run_demo.py \
+  --repo $WORK/CopyNE --venv $WORK/venv310 \
+  --model-dir $WORK/ckpt --manifest test-ne --limit 50 --batch-size 16 --seed 1 --out $WORK/runs/smoke
 
 # 4. Stage A: Core Demo on test-ne (2,244 utts) and test_addne (7,176 utts)
-/home/tqhung/copyne_work/venv310/bin/python run_demo.py \
-  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
-  --model-dir /home/tqhung/copyne_work/ckpt --manifest test-ne --batch-size 16 --seed 1 --out /home/tqhung/copyne_work/runs/test_ne
-/home/tqhung/copyne_work/venv310/bin/python run_demo.py \
-  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
-  --model-dir /home/tqhung/copyne_work/ckpt --manifest test_addne --batch-size 16 --seed 1 --out /home/tqhung/copyne_work/runs/test_addne
+$WORK/venv310/bin/python run_demo.py \
+  --repo $WORK/CopyNE --venv $WORK/venv310 \
+  --model-dir $WORK/ckpt --manifest test-ne --batch-size 16 --seed 1 --out $WORK/runs/test_ne
+$WORK/venv310/bin/python run_demo.py \
+  --repo $WORK/CopyNE --venv $WORK/venv310 \
+  --model-dir $WORK/ckpt --manifest test_addne --batch-size 16 --seed 1 --out $WORK/runs/test_addne
 
 # 5. Stage B: Threshold gamma (0.0..0.99) & dictionary scale (x0.85..x4) sweeps on test-ne
-/home/tqhung/copyne_work/venv310/bin/python run_sweeps.py \
-  --repo /home/tqhung/copyne_work/CopyNE --venv /home/tqhung/copyne_work/venv310 \
-  --model-dir /home/tqhung/copyne_work/ckpt --stage-a-dir /home/tqhung/copyne_work/runs/test_ne \
-  --batch-size 16 --x4-batch-size 8 --seed 1 --out /home/tqhung/copyne_work/runs/sweeps
+$WORK/venv310/bin/python run_sweeps.py \
+  --repo $WORK/CopyNE --venv $WORK/venv310 \
+  --model-dir $WORK/ckpt --stage-a-dir $WORK/runs/test_ne \
+  --batch-size 16 --x4-batch-size 8 --seed 1 --out $WORK/runs/sweeps
 
 # 6. Build compact tables, qualitative examples, and PNG plots into results/
-/home/tqhung/copyne_work/venv310/bin/python make_report.py \
-  --repo /home/tqhung/copyne_work/CopyNE --runs /home/tqhung/copyne_work/runs --out results
+$WORK/venv310/bin/python make_report.py \
+  --repo $WORK/CopyNE --runs $WORK/runs --out results
 ```
 
 For Google Colab / Kaggle, open [`01_copyne_setup_baseline.ipynb`](01_copyne_setup_baseline.ipynb) with a GPU runtime (T4 or higher). The notebook auto-detects Colab vs. Kaggle (using `/tmp/copyne_work` on Kaggle to fit its 20 GB disk cap) and clones this repository automatically if `CODE_DIR` is not already mounted on Drive. A CUDA GPU is required because upstream `main.py` initializes NCCL DDP even for one GPU.
@@ -48,12 +49,12 @@ Upstream `main.py api` crashes on blank dictionaries or `gradio==3.50.2` file up
 
 ```bash
 # Verify all 4 presets, empty-dict guard, live removal, and gamma suppression on GPU
-/home/tqhung/copyne_work/venv310/bin/python demo_app.py \
-  --repo /home/tqhung/copyne_work/CopyNE --model-dir /home/tqhung/copyne_work/ckpt --self-test
+$WORK/venv310/bin/python demo_app.py \
+  --repo $WORK/CopyNE --model-dir $WORK/ckpt --self-test
 
 # Launch the interactive English web UI at http://127.0.0.1:7860 (add --share on Colab/Kaggle)
-/home/tqhung/copyne_work/venv310/bin/python demo_app.py \
-  --repo /home/tqhung/copyne_work/CopyNE --model-dir /home/tqhung/copyne_work/ckpt --port 7860
+$WORK/venv310/bin/python demo_app.py \
+  --repo $WORK/CopyNE --model-dir $WORK/ckpt --port 7860
 ```
 
 ## Scripts

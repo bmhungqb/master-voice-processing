@@ -10,7 +10,7 @@ d = pd.read_csv(R / "v.csv").drop_duplicates("name", keep="last")
 v4 = pd.read_csv(V4 / "v.csv").drop_duplicates("name", keep="last")
 COLS = ["WER_is21", "B_WER_is21", "U_WER_is21", "false_alarms", "rare_hit_rate"]
 REN = dict(WER_is21="WER", B_WER_is21="B-WER", U_WER_is21="U-WER", false_alarms="FA", rare_hit_rate="rare hit")
-TAU_BAL, TAU_WER = 0.03, 0.2          # chosen on dev (cross-fitting), see run_vr3.sh / ctcws_plus.md
+TAU_BAL, TAU_WER = 0.03, 0.2          # chosen on dev (cross-fitting), see scripts/run_vr3.sh / ctcws_plus.md
 out = []
 
 

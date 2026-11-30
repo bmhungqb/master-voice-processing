@@ -8,7 +8,7 @@ No acoustic model training; NeMo's spotter and merge code are used as they are.
 
   python ctcws_verifier.py extract --work work --out results_v      # features on dev-clean/dev-other
   python ctcws_verifier.py train   --out results_v                  # fit + cross-domain check, writes verifier.joblib
-  python ctcws_verifier.py eval    --work work --out results_v --configs configs_v_eval.json
+  python ctcws_verifier.py eval    --work work --out results_v --configs configs/configs_v_eval.json
 """
 import argparse, csv, json, math, multiprocessing as mp, sys, tarfile, random
 from pathlib import Path

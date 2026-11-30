@@ -2,8 +2,8 @@
 # Clone CopyNE at a fixed commit, build a Python 3.10 venv with pinned requirements,
 # and optionally fetch the released CopyNE-Conformer checkpoint (avg.model).
 # Usage:
-#   WORK=/home/tqhung/copyne_work bash setup_env.sh
-#   WORK=/home/tqhung/copyne_work DOWNLOAD_CKPT=1 bash setup_env.sh
+#   WORK=$HOME/copyne_work bash setup_env.sh
+#   WORK=$HOME/copyne_work DOWNLOAD_CKPT=1 bash setup_env.sh
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 

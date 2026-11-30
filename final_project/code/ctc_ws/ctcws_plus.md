@@ -82,13 +82,13 @@ Ví dụ cùng WER ≈ 2.5 trên test-clean, CTC-WS+ đạt B-WER ≈ 4.3 so v�
 
 ```bash
 bash setup_env.sh work && work/venv/bin/pip install rapidfuzz        # GPU cần cho bước lấy logprob
-work/venv/bin/python ctcws_plus.py --work work --out results_plus --configs configs_eval.json
-work/venv/bin/python ctcws_plus.py --work work --out results_plus --configs configs_frontier.json
+work/venv/bin/python ctcws_plus.py --work work --out results_plus --configs configs/configs_eval.json
+work/venv/bin/python ctcws_plus.py --work work --out results_plus --configs configs/configs_frontier.json
 python make_report_plus.py results_plus        # cần pandas, matplotlib, tabulate
 ```
 
-Cấu hình: `configs_tune.json`, `configs_tune2.json`, `configs_tune3.json`, `configs_tune4.json` (chọn tham số), `configs_eval.json`, `configs_eval_other.json` (đánh giá), `configs_frontier.json` (đường biên).
-Mỗi lần chạy (một cấu hình) mất vài giây sau khi cache logprob đã có (lần đầu cho mỗi tập mất khoảng 1 phút trên GPU). `analyze_fa.py` và `bootstrap_wer.py` đọc `runs/eval/*/preds.json` trên máy đã chạy; các file preds không được commit (nặng).
+Cấu hình: `configs/configs_tune.json`, `configs/configs_tune2.json`, `configs/configs_tune3.json`, `configs/configs_tune4.json` (chọn tham số), `configs/configs_eval.json`, `configs/configs_eval_other.json` (đánh giá), `configs/configs_frontier.json` (đường biên).
+Mỗi lần chạy (một cấu hình) mất vài giây sau khi cache logprob đã có (lần đầu cho mỗi tập mất khoảng 1 phút trên GPU). Phân loại lỗi và bootstrap: `python analyze_fa.py --work work --runs results_plus/runs/eval test-clean_N1000_base_default ...` và `python bootstrap_wer.py results_plus/runs/eval`; chúng đọc `results_plus/runs/eval/*/preds.json` trên máy đã chạy (các file preds không được commit vì nặng).
 
 Lưu ý khi chạy trên molab: sandbox có thể bị tắt, nên tải CSV về ngay sau mỗi bước.
 
@@ -97,7 +97,7 @@ Lưu ý khi chạy trên molab: sandbox có thể bị tắt, nên tải CSV v�
 # Phần 2: CTC-WS+V, bộ kiểm chứng học được (robust hơn luật cứng)
 
 Luật cứng ở phần 1 loại luôn những biến thể hình thái đúng nên B-WER còn cao. Ở phần này luật được thay bằng một bộ phân loại nhỏ, và bằng chứng được mở rộng.
-Code: `ctcws_verifier.py`; kết quả: `results_v/` (`tables.md`, `figures/frontier_verifier.png`, `bootstrap_v.txt`); cấu hình: `configs_v_*.json`.
+Code: `ctcws_verifier.py`; kết quả: `results_v/` (`tables.md`, `figures/frontier_verifier.png`, `bootstrap_v.txt`); cấu hình: `configs/configs_v_*.json`.
 
 ## 7. Phương pháp
 
@@ -145,9 +145,9 @@ Sai số trên từ hiếm (đo bằng căn chỉnh `kaldialign`, thay thế ho�
 ```bash
 python ctcws_verifier.py extract --work work --out results_v --cs 4 --ali 1.0     # dev-clean/dev-other, tải ~650 MB
 python ctcws_verifier.py train   --out results_v --cs 4 --ali 1.0                 # kiểm tra chéo + lưu verifier_cs4.0_ali1.0.joblib
-python ctcws_verifier.py eval    --work work --out results_v --configs configs_v_eval.json
-python ctcws_verifier.py eval    --work work --out results_v --configs configs_v_front.json     # đường biên
-python ctcws_verifier.py eval    --model hybrid --work work --out results_v --configs configs_v_hybrid.json
+python ctcws_verifier.py eval    --work work --out results_v --configs configs/configs_v_eval.json
+python ctcws_verifier.py eval    --work work --out results_v --configs configs/configs_v_front.json     # đường biên
+python ctcws_verifier.py eval    --model hybrid --work work --out results_v --configs configs/configs_v_hybrid.json
 python make_report_v.py results_v && python bootstrap_v.py results_v/runs/v work results_v/bootstrap_v.txt
 ```
 (`bootstrap_v.py` cần `runs/v/*/preds.json`, không được commit vì nặng; file kết quả `bootstrap_v.txt` đã có.)
@@ -239,10 +239,10 @@ Nhận xét:
 ## 19. Chạy lại
 
 ```bash
-bash run_vr.sh          # trích đặc trưng ứng viên VR (dev + train-clean-100), LM 4-gram, huấn luyện, đánh giá -> /work/vr
-python make_dev_tsv.py work && bash run_vr3.sh     # cross-fitting để chọn τ trên dev + test với mọi τ
-bash run_vr_final.sh    # độ bền (seed, N), ablation, model hybrid, bootstrap
+bash scripts/run_vr.sh          # trích đặc trưng ứng viên VR (dev + train-clean-100), LM 4-gram, huấn luyện, đánh giá -> runs/vr
+python make_dev_tsv.py work && bash scripts/run_vr3.sh     # cross-fitting để chọn τ trên dev + test với mọi τ
+bash scripts/run_vr_final.sh    # độ bền (seed, N), ablation, model hybrid, bootstrap
 python make_report_vr.py                           # results_vr/tables.md + figures/frontier_vr.png
 ```
 
-Cần LibriSpeech dev-clean, dev-other, test-clean, test-other và train-clean-100. Nếu openslr chậm, train-clean-100 tải từ bản parquet trên HuggingFace (script `hfdl.py`). LM 4-gram lấy từ `patrickvonplaten/wav2vec2-large-960h-lv60-self-4-gram` (`language_model/4-gram.bin`, bản KenLM của openslr 11). Cần thêm `kenlm` (`pip install https://github.com/kpu/kenlm/archive/master.zip`, cần `make`). Các bước trung gian: `run_v3.sh` (v2/v3 với GPT-2), `run_v4_extract.sh` và `run_v4_rest.sh` (4-gram / Qwen, có và không có train-clean-100); kết quả trong `results_v3/` và `results_v4/`.
+Cần LibriSpeech dev-clean, dev-other, test-clean, test-other và train-clean-100. Nếu openslr chậm, train-clean-100 tải từ bản parquet trên HuggingFace (script `hfdl.py`). LM 4-gram lấy từ `patrickvonplaten/wav2vec2-large-960h-lv60-self-4-gram` (`language_model/4-gram.bin`, bản KenLM của openslr 11). Cần thêm `kenlm` (`pip install https://github.com/kpu/kenlm/archive/master.zip`, cần `make`). Các bước trung gian: `scripts/run_v3.sh` (v2/v3 với GPT-2), `scripts/run_v4_extract.sh` và `scripts/run_v4_rest.sh` (4-gram / Qwen, có và không có train-clean-100); kết quả trong `results_v3/` và `results_v4/`.
