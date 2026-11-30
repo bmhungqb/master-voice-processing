@@ -1,0 +1,96 @@
+[
+ {
+  "label": "1 · Rare name rescued (bergson / 邓郁松)",
+  "note": "Plain ASR mishears a rare name: greedy CTC writes *burkson*, and CopyNE's own CTC/attention write the homophone 邓玉松. With the context list, **CTC-WS and CTC-WS+VR both recover _bergson_**, and **CopyNE copies 邓郁松** from its dictionary.",
+  "note_plain": "the context list rescues a rare name that plain ASR mishears.",
+  "say_en": "Greedy CTC writes “burkson”. Both CTC-WS and CTC-WS+VR recover the rare name “bergson” from the list.",
+  "say_zh": "CTC and attention write the homophone 邓玉松; CopyNE copies the dictionary entity 邓郁松.",
+  "en": {
+   "id": "237-134493-0000",
+   "audio": "/work/work/LibriSpeech/test-clean/237/134493/237-134493-0000.flac",
+   "ref": "it is sixteen years since john bergson died",
+   "rare": [
+    "bergson"
+   ]
+  },
+  "zh": {
+   "key": "BAC009S0764W0179",
+   "audio": "/work/copyne_work/CopyNE/data_to_upload/data_aishell/wav/test/S0764/BAC009S0764W0179.wav",
+   "gold": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+   "dict": "邓郁松\n国务院发展研究中心市场经济研究所",
+   "full": false,
+   "gamma": 0.9
+  }
+ },
+ {
+  "label": "2 · False alarm (proof → proofs / 建设行为 → 建设银行)",
+  "note": "Greedy CTC is already correct. The list contains *proofs*, and **default CTC-WS replaces the correct _proof_ with it** (false alarm). **CTC-WS+VR's verifier (full-sum CTC + 4-gram LM context) rejects it.** CopyNE shows the same failure mode: at γ=0.90 it copies 建设银行 into a sentence that has no entity.",
+  "note_plain": "biasing inserts a list word that was never said.",
+  "say_en": "Greedy is already correct. CTC-WS swaps “proof” for the list word “proofs” (false alarm); CTC-WS+VR rejects it.",
+  "say_zh": "No entity in this sentence, yet CopyNE (γ=0.90) copies 建设银行 — the same false-alarm problem, with no verifier.",
+  "en": {
+   "id": "1580-141083-0008",
+   "audio": "/work/work/LibriSpeech/test-clean/1580/141083/1580-141083-0008.flac",
+   "ref": "the proof was in three long slips i had left them all together",
+   "rare": [
+    "slips"
+   ]
+  },
+  "zh": {
+   "key": "BAC009S0765W0220",
+   "audio": "/work/copyne_work/CopyNE/data_to_upload/data_aishell/wav/test/S0765/BAC009S0765W0220.wav",
+   "gold": "是一种合理的基础设施投融资建设行为",
+   "dict": "建设银行",
+   "full": false,
+   "gamma": 0.9
+  }
+ },
+ {
+  "label": "3 · Gain and false alarm in one sentence (timaeus / 拓朗, big list)",
+  "note": "Greedy CTC misses *timaeus*. **CTC-WS fixes it but also turns _republic_ into the list word _republican_**; **CTC-WS+VR keeps _timaeus_ and rejects _republican_.** CopyNE runs with the full 1,186-entity dictionary and copies 拓朗.",
+  "note_plain": "one sentence with a rare-word gain and a false alarm, big lists on both sides.",
+  "say_en": "CTC-WS fixes “timaeus” but turns “republic” into “republican”. CTC-WS+VR keeps the fix and rejects the false alarm.",
+  "say_zh": "With all 1,186 entities in the dictionary, CTC writes 特朗 and attention 拓览; CopyNE copies 拓朗.",
+  "en": {
+   "id": "2961-961-0000",
+   "audio": "/work/work/LibriSpeech/test-clean/2961/961/2961-961-0000.flac",
+   "ref": "socrates begins the timaeus with a summary of the republic",
+   "rare": [
+    "socrates",
+    "summary",
+    "timaeus"
+   ]
+  },
+  "zh": {
+   "key": "BAC009S0764W0281",
+   "audio": "/work/copyne_work/CopyNE/data_to_upload/data_aishell/wav/test/S0764/BAC009S0764W0281.wav",
+   "gold": "合并拓朗之后将推出新的产品",
+   "dict": "拓朗",
+   "full": true,
+   "gamma": 0.9
+  }
+ },
+ {
+  "label": "4 · One audio file for all three methods (bergson clip)",
+  "note": "The **same audio file** (the *bergson* clip from case 1) goes to all three systems. CTC-WS and CTC-WS+VR recover **bergson**. CopyNE gets the same file with the dictionary entries BERGSON / 柏格森, but its released model is **Mandarin-only (AISHELL-1)**: it turns English speech into letter/character noise and copies nothing at γ=0.90 (at γ=0.3 it copies BERGSON at the wrong position). This shows the language limit of CopyNE, not a fair score, so no reference is given for it.",
+  "note_plain": "the very same audio file goes to CopyNE, CTC-WS and CTC-WS+VR.",
+  "say_en": "Same file, English model: greedy CTC writes “burkson”; CTC-WS and CTC-WS+VR both output “bergson”.",
+  "say_zh": "Same file into CopyNE (Mandarin-only model): English speech becomes letter noise and nothing is copied at γ=0.90.",
+  "en": {
+   "id": "237-134493-0000",
+   "audio": "/work/work/LibriSpeech/test-clean/237/134493/237-134493-0000.flac",
+   "ref": "it is sixteen years since john bergson died",
+   "rare": [
+    "bergson"
+   ]
+  },
+  "zh": {
+   "key": "237-134493-0000",
+   "audio": "/work/work/LibriSpeech/test-clean/237/134493/237-134493-0000.flac",
+   "gold": "",
+   "dict": "BERGSON\n柏格森",
+   "full": false,
+   "gamma": 0.9
+  }
+ }
+]

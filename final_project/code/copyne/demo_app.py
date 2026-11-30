@@ -190,12 +190,25 @@ def render_highlight_html(text, sorted_entities, latency_ms, dict_desc):
     )
 
 
+def _cuda_usable():
+    """True if torch can run a kernel on the GPU (torch 2.0.1 wheels have no kernels for e.g. Blackwell sm_120)."""
+    if not torch.cuda.is_available():
+        return False
+    try:
+        (torch.ones(2, device="cuda") * 2).sum().item()
+        return True
+    except Exception:
+        return False
+
+
 class CopyNEDemoEngine:
     """Single-GPU inference wrapper loading CopyNE once for interactive 4-mode decoding."""
 
-    def __init__(self, repo, model_dir, config_rel, char_dict_rel, cmvn_rel, ne_dict_rel, beam_size=10, seed=1):
-        if not torch.cuda.is_available():
-            raise RuntimeError("CUDA GPU is required for CopyNE inference.")
+    def __init__(self, repo, model_dir, config_rel, char_dict_rel, cmvn_rel, ne_dict_rel, beam_size=10, seed=1, device="cuda"):
+        if device == "auto":
+            device = "cuda" if _cuda_usable() else "cpu"
+        if device == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("CUDA GPU is required for CopyNE inference (pass device='cpu' to run on CPU).")
         self.repo = Path(repo).resolve()
         if str(self.repo) not in sys.path:
             sys.path.insert(0, str(self.repo))
@@ -206,7 +219,7 @@ class CopyNEDemoEngine:
         self._build_context_tensor = build_context_tensor
         self.beam_size = beam_size
         self.seed = seed
-        self.device = torch.device("cuda:0")
+        self.device = torch.device("cuda:0" if device == "cuda" else "cpu")
         torch.set_float32_matmul_precision("high")
 
         with open(self.repo / config_rel, "r", encoding="utf8") as f:
