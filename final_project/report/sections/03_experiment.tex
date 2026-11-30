@@ -1,258 +1,338 @@
 \section{Experiments}\label{sec:exp}
 
-\subsection{Selected paper}
-We select \textbf{CopyNE}~\cite{lin2024copyne} (Group~B1, ACL 2024, rank A*) for the runnable
-contextual ASR demo and sensitivity checks, while the CTC-based word spotter
-(\textbf{CTC-WS})~\cite{andrusenko2024ctcws} (Group~C, Interspeech 2024, rank A) serves as our
-main ablation study and verifier analysis (Section~\ref{sec:analysis}). In favour of CopyNE for the
-demo:
+\subsection{Selected papers}
+We run two papers from different groups, so that both an in-model and a post-recognition approach are tested
+on real data:
 \begin{itemize}
-  \item The authors release source code, a pretrained checkpoint (\texttt{avg.model}) and
-    entity-annotated AISHELL-1 manifests (\texttt{test-ne}: 2{,}244 utterances, 3{,}082 entity
-    mentions; \texttt{test\_addne}: 7{,}176 utterances), allowing direct metric recomputation.
-  \item Evaluation is inference-only and fits cleanly on a single 8~GB GPU without repeating the
-    multi-GPU training run.
-  \item Context is supplied as a plain JSON entity dictionary, enabling copy-threshold ($\gamma$) and
-    dictionary-scaling sweeps with no retraining.
-  \item Named-entity CER (NE-CER), exact match and false-alarm counts separate entity gains from
-    non-entity side effects.
-\end{itemize}
-Known limits: the benchmark is Mandarin (AISHELL-1), the upstream repository has no license file, and
-many noisy dictionary entries degrade accuracy~\cite{lin2024copyne}. On our single-GPU run, the
-\texttt{avg.model} checkpoint (236.5~MB, 12-layer Conformer \texttt{CopyNE}$\dagger$) downloaded
-cleanly, all 20 AISHELL-1 test speakers (7{,}176 utterances) passed integrity verification, and all
-four decoding modes plus the $\gamma$ and dictionary-size sweeps completed without error.
-
-\subsection{Experimental setup}
-\begin{itemize}
-  \item \textbf{Platform:} Windows~11 host running WSL2 (Ubuntu~24.04) with a single NVIDIA GeForce
-    RTX~2060 SUPER GPU (8~GB VRAM, CUDA~11.7 runtime).
-  \item \textbf{Library versions, seed:} Python~3.10.20, \texttt{torch==\allowbreak 2.0.1+cu117},
-    \texttt{torchaudio==\allowbreak 2.0.2}, \texttt{transformers==\allowbreak 4.27.2},
-    \texttt{gradio==\allowbreak 3.50.2} (full 92-package list in
-    \texttt{code/\allowbreak copyne/\allowbreak results/\allowbreak env.txt}). We pin upstream
-    \texttt{zsLin177/\allowbreak CopyNE} at \texttt{e6c0c574} and decode with
-    \texttt{conf/\allowbreak copyne-\allowbreak conformer.yaml}, \texttt{multi\_char.vocab}
-    (4{,}419 tokens), \texttt{beam\_size=10}, and \texttt{seed=1} ($n{=}1$ run per setting).
-  \item \textbf{Data:} AISHELL-1 official test split (20 speakers, 7{,}176 utterances) with upstream
-    entity manifests: \texttt{test-ne} (2{,}244 entity-bearing utterances, 3{,}082 mentions,
-    1{,}186 unique entities in \texttt{test\_ne.vocab}) and \texttt{test\_addne} (7{,}176
-    utterances: 2{,}376 with \texttt{ne\_lst} containing 3{,}393 mentions including 311
-    single-character entities, plus 4{,}800 entity-free utterances). Disjoint distractors for
-    scaling come from \texttt{train\_ne.vocab}.
-  \item \textbf{Metrics:} Overall CER (\%), split on \texttt{test\_addne} into NE-utterance CER
-    and non-NE-utterance CER; NE-CER (\%) via upstream \texttt{compute-necer.sh}; named-entity
-    exact-match rate (NE-EM, \%); and false alarms (FA: excess dictionary insertions beyond gold
-    mentions, plus non-NE utterance counts).
-  \item \textbf{Code:} \texttt{code/copyne/} (setup, data, evaluation, sweep, plotting scripts and
-    interactive Gradio notebook \texttt{01\_copyne\_setup\_baseline.ipynb}).
+  \item \textbf{CopyNE}~\cite{lin2024copyne} (Group~B1, ACL 2024, A*): a demo on Mandarin AISHELL-1 with the
+    released checkpoint, plus copy-threshold and dictionary-size sweeps (Section~\ref{sec:demo-copyne}).
+  \item \textbf{CTC-WS}~\cite{andrusenko2024ctcws} (Group~C, Interspeech 2024, A): a demo with the official NeMo
+    implementation (Section~\ref{sec:demo-ctcws}), the ablation study on full LibriSpeech
+    (Section~\ref{sec:ctc-ablation}) and the in-depth analysis and improvement (Section~\ref{sec:analysis}).
 \end{itemize}
 
-\subsection{Demo}
-\subsubsection{Baseline results}
-We evaluate four inference modes using the exact same released \texttt{CopyNE}$\dagger$
-checkpoint: acoustic-only \texttt{ctc\_greedy\_search}, dictionary-free beam-10 attention
-(\texttt{attention\_nodict}, implemented via a zero-occurrence in-vocab dummy dictionary equivalent
-to $E{=}\{\emptyset\}$), soft dictionary attention (\texttt{attention}, $r_u$ without copying), and
-full CopyNE (\texttt{copy\_attention}, $\gamma{=}0.9$). Tables~\ref{tab:demo-ne}
-and~\ref{tab:demo-addne} keep our single-seed runs (\ours{}) in separate rows from the
-author-reported numbers (\authorrep{}), and Fig.~\ref{fig:copyne-modes} visualizes both splits side
-by side.
+% \paragraph{Why CopyNE for the first demo.}
+% \begin{itemize}
+%   \item The authors release source code, a pretrained checkpoint (\texttt{avg.model}) and
+%     entity-annotated AISHELL-1 manifests (\texttt{test-ne}: 2{,}244 utterances, 3{,}082 entity
+%     mentions; \texttt{test\_addne}: 7{,}176 utterances), allowing direct metric recomputation.
+%   \item Evaluation is inference-only and fits cleanly on a single 8~GB GPU without repeating the
+%     multi-GPU training run.
+%   \item Context is supplied as a plain JSON entity dictionary, enabling copy-threshold ($\gamma$) and
+%     dictionary-scaling sweeps with no retraining.
+%   \item Named-entity CER (NE-CER), exact match and false-alarm counts separate entity gains from
+%     non-entity side effects.
+% \end{itemize}
+% Known limits: the benchmark is Mandarin (AISHELL-1), the upstream repository has no license file, and
+% many noisy dictionary entries degrade accuracy~\cite{lin2024copyne}. On our single-GPU run, the
+% \texttt{avg.model} checkpoint (236.5~MB, 12-layer Conformer \texttt{CopyNE}$\dagger$) downloaded
+% cleanly, all 20 AISHELL-1 test speakers (7{,}176 utterances) passed integrity verification, and all
+% four decoding modes plus the $\gamma$ and dictionary-size sweeps completed without error.
+
+% \paragraph{Why CTC-WS for the ablation.}
+% \begin{itemize}
+%   \item The official implementation is part of NeMo (Apache-2.0); we call its context-biasing
+%     evaluation script unchanged, so every number is produced by the
+%     authors' code.
+%   \item The method has three inference knobs (\texttt{context\_score} $w_{cs}$, \texttt{ctc\_ali\_token\_weight}
+%     $w_{ali}$, \texttt{beam\_threshold}) and takes any word list, so list size, list scope and model can be varied
+%     without retraining.
+%   \item One run over test-clean takes about 50~s on a GPU, which makes a grid of more than 80 full-test runs feasible.
+% \end{itemize}
+
+\subsection{Demo 1: CopyNE}\label{sec:demo-copyne}
+\paragraph{Setup.}
+\begin{itemize}
+  \item \textbf{Platform:} one NVIDIA RTX~2060 SUPER GPU (8~GB); released checkpoint, beam 10, seed 1.
+  \item \textbf{Data:} AISHELL-1 test (Mandarin): \texttt{test-ne} (2{,}244 utterances with entities, 1{,}186-entry
+    entity list) and \texttt{test\_addne} (7{,}176 utterances, of which 4{,}800 contain no entity).
+  \item \textbf{Metrics:} CER, NE-CER (character error rate on entities), entity exact match (NE-EM) and false alarms (FA).
+\end{itemize}
+
+\paragraph{Results.} We run the released CopyNE checkpoint on AISHELL-1 in four modes: CTC greedy (no dictionary), attention decoding without
+and with the entity dictionary, and full CopyNE, which copies whole entities ($\gamma{=}0.9$). Table~\ref{tab:demo-ne}
+shows the results.
 
 \begin{table}[h]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
+\centering\small
 \begin{tabular}{@{}l c c c c@{}}
 \toprule
-\textbf{Configuration} & \textbf{CER (\%)} & \textbf{NE-CER (\%)} & \textbf{NE-EM (\%)} & \textbf{FA (mentions)} \\
+\textbf{Mode} & \textbf{CER} & \textbf{NE-CER} & \textbf{NE-EM} & \textbf{FA (non-NE utts)} \\
 \midrule
-\texttt{ctc\_greedy\_search} (no dict) & \ours{6.69} & \ours{10.45} & \ours{76.90} & \ours{18} \\
-\texttt{attention\_nodict} ($E{=}\{\emptyset\}$) & \ours{8.69} & \ours{18.61} & \ours{65.02} & \ours{22} \\
-\texttt{attention} ($+$dict, $r_u$ only) & \ours{5.21} & \ours{6.47} & \ours{84.30} & \ours{48} \\
-\texttt{copy\_attention} ($+$dict, $\gamma{=}0.9$) & \textbf{\ours{4.66}} & \textbf{\ours{2.50}} & \textbf{\ours{94.52}} & \ours{131} \\
+CTC greedy (no dictionary) & \ours{6.69} & \ours{10.45} & \ours{76.90} & \textbf{\ours{1}} \\
+Attention, no dictionary & \ours{8.69} & \ours{18.61} & \ours{65.02} & \ours{2} \\
+Attention + dictionary & \ours{5.21} & \ours{6.47} & \ours{84.30} & \ours{39} \\
+CopyNE ($\gamma{=}0.9$) & \textbf{\ours{4.66}} & \textbf{\ours{2.50}} & \textbf{\ours{94.52}} & \ours{220} \\
 \midrule
-\multicolumn{5}{@{}l}{\emph{Author-reported on AISHELL-NE Test~\cite{lin2024copyne} (Tables~1--2; separate protocol)}} \\
-Joint CTC-Transformer (6L) & \authorrep{9.00} & \authorrep{14.03} & -- & -- \\
-CLAS (6L) & \authorrep{8.73} & \authorrep{13.12} & -- & -- \\
-CBA (6L) & \authorrep{8.00} & \authorrep{9.44} & -- & -- \\
-CopyNE (6L) & \authorrep{6.92} & \authorrep{4.21} & -- & -- \\
-CopyNE$\dagger$ (12L Conformer, avg.\ 10 ep.) & \authorrep{5.05} & -- & -- & -- \\
+CopyNE$\dagger$ (paper~\cite{lin2024copyne}) & \authorrep{5.05} & -- & -- & -- \\
 \bottomrule
 \end{tabular}
-\caption{Demo results on AISHELL-1 \texttt{test-ne} (2{,}244 utterances, 3{,}082 mentions,
-1{,}186-entry dictionary; \texttt{seed=1}, \texttt{beam\_size=10}, $n{=}1$; throughput
-\ours{155.03}~sents/s for CTC vs.\ \ours{24.33}~sents/s for \texttt{copy\_attention}).
-AR: author-reported, OUR: our own runs.}\label{tab:demo-ne}
+\caption{CopyNE demo on AISHELL-1 \texttt{test-ne} (CER, NE-CER and NE-EM in \%). FA: entity-free utterances of
+\texttt{test\_addne} (4{,}800) that received a wrong entity. AR: author-reported, OUR: our own runs.}\label{tab:demo-ne}
 \end{table}
 
-On \texttt{test-ne} (Table~\ref{tab:demo-ne}), enabling whole-entity copying reduces NE-CER from
-\ours{10.45\%} (CTC greedy) and \ours{6.47\%} (soft $r_u$ attention) down to \ours{2.50\%}---a
-\ours{76.1\%} relative reduction over CTC---while lifting exact-match entity recall to
-\ours{94.52\%}. However, evaluating on all 7{,}176 utterances of \texttt{test\_addne}
-(Table~\ref{tab:demo-addne}, which adds 4{,}800 entity-free sentences) reveals a clear precision
-trade-off: \texttt{copy\_attention} achieves the best NE-utterance CER (\ours{4.77\%}) and NE-CER
-(\ours{2.73\%}), yet false-alarm copies on \ours{220} non-NE utterances (\ours{224} spurious
-mentions) raise non-NE CER from \ours{3.64\%} to \ours{4.70\%}, leaving soft \texttt{attention}
-lowest in aggregate CER (\ours{4.39\%} vs.\ \ours{4.72\%}).
-
-\begin{table}[h]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l c c c c c@{}}
-\toprule
-\textbf{Configuration} & \textbf{CER} & \textbf{NE-utt} & \textbf{Non-NE} & \textbf{NE-CER} & \textbf{FA (non-NE)} \\
-\midrule
-\texttt{ctc\_greedy\_search} & \ours{5.07} & \ours{6.67} & \ours{4.18} & \ours{10.36} & \ours{20} (\ours{1}) \\
-\texttt{attention\_nodict} & \ours{5.39} & \ours{8.54} & \textbf{\ours{3.64}} & \ours{18.31} & \ours{25} (\ours{2}) \\
-\texttt{attention} ($+$dict) & \textbf{\ours{4.39}} & \ours{5.26} & \ours{3.90} & \ours{6.56} & \ours{94} (\ours{39}) \\
-\texttt{copy\_attention} ($\gamma{=}0.9$) & \ours{4.72} & \textbf{\ours{4.77}} & \ours{4.70} & \textbf{\ours{2.73}} & \ours{369} (\ours{220}) \\
-\midrule
-CopyNE$\dagger$ (paper AISHELL Test~\cite{lin2024copyne}) & \authorrep{5.03} & -- & -- & -- & -- \\
-\bottomrule
-\end{tabular}
-\caption{Full-test results on AISHELL-1 \texttt{test\_addne} (7{,}176 utterances: 2{,}376 with NEs
-and 4{,}800 without NEs; \texttt{seed=1}, \texttt{beam\_size=10}, $n{=}1$; all error rates in \%;
-FA shows total mentions and entity-free utterances affected).
-AR: author-reported, OUR: our own runs.}\label{tab:demo-addne}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=.94\textwidth]{copyne_modes.png}
-\caption{Error rates across the four CopyNE decoding modes on AISHELL-1 \texttt{test-ne} and
-\texttt{test\_addne} (\texttt{seed=1}, \texttt{beam\_size=10}, $n{=}1$; our runs; dashed lines
-mark author-reported CopyNE$\dagger$ CER~\cite{lin2024copyne}).}\label{fig:copyne-modes}
-\end{figure}
-
-To verify how inference knobs govern this trade-off without retraining, we swept both the copy
-confidence threshold $\gamma$ and the dictionary size on \texttt{test-ne}
-(Fig.~\ref{fig:copyne-sweeps}, \texttt{seed=1}, $n{=}1$). Raising $\gamma$ from \texttt{0.0} to
-\texttt{0.99} monotonically cuts false alarms from \ours{735} (\ours{8.69\%} CER) to \ours{63}
-(\ours{4.48\%} CER), with $\gamma{=}0.7$ minimizing NE-CER (\ours{2.37\%}, NE-EM \ours{95.68\%}, FA
-\ours{260}) and the paper's default $\gamma{=}0.9$ balancing \ours{4.66\%} CER, \ours{2.50\%} NE-CER
-and \ours{131} FA. Conversely, scaling the dictionary from $\times 1$ (1{,}186 entries) to
-$\times 4$ (4{,}744 entries via disjoint \texttt{train\_ne.vocab} distractors at $\gamma{=}0.9$)
-raises CER from \ours{4.66\%} to \ours{6.08\%}, NE-CER from \ours{2.50\%} to \ours{3.71\%} and FA
-from \ours{131} to \ours{261}, while dropping 15\% of gold entities ($\times 0.85$) increases NE-CER
-to \ours{3.30\%}. This matches the scaling trend reported for the 6-layer model~\cite{lin2024copyne}
-and motivates Group~D1 retrieval and our CTC-WS list-size ablation.
+Copying whole entities cuts NE-CER by 76\% relative to CTC (\ours{10.45\%}$\to$\ours{2.50\%}) and is close to the
+paper's CER. For example, the person name \emph{D\`eng Y\`us\=ong} is written with a wrong homophone character by the
+baselines but copied exactly by CopyNE. The cost is false alarms on speech without entities (\ours{220} utterances, e.g.\
+\emph{su\={\i}r\'an} ``although'' becomes the name \emph{S\=un Y\'ang}). A higher copy threshold $\gamma$ reduces them
+(false-alarm entity mentions on \texttt{test-ne}: \ours{131} at $\gamma{=}0.9$, \ours{63} at $\gamma{=}0.99$), and a larger dictionary ($\times4$ entries) raises CER from \ours{4.66\%} to
+\ours{6.08\%} (Fig.~\ref{fig:copyne-sweeps}).
 
 \begin{figure}[h]
 \centering
 \begin{subfigure}[b]{.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{copyne_gamma.png}
-  \caption{Copy threshold $\gamma \in \{0.0, 0.5, 0.7, 0.9, 0.99\}$.}
+  \centering\includegraphics[width=\textwidth]{copyne_gamma.png}
+  \caption{Copy threshold $\gamma$.}
 \end{subfigure}\hfill
 \begin{subfigure}[b]{.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{copyne_dict_size.png}
-  \caption{Dictionary scale ($\times 0.85$ OOD to $\times 4$ distractors).}
+  \centering\includegraphics[width=\textwidth]{copyne_dict_size.png}
+  \caption{Dictionary size.}
 \end{subfigure}
-\caption{Sensitivity of \texttt{copy\_attention} on AISHELL-1 \texttt{test-ne} (\texttt{seed=1},
-\texttt{beam\_size=10}, $n{=}1$; our runs). Vertical dotted line in~(a) marks the paper's default
-$\gamma{=}0.9$~\cite{lin2024copyne}.}\label{fig:copyne-sweeps}
+\caption{CopyNE sensitivity on AISHELL-1 \texttt{test-ne} (our runs).}\label{fig:copyne-sweeps}
 \end{figure}
 
-\subsubsection{Qualitative examples}
-Table~\ref{tab:demo-qual} summarizes three representative AISHELL-1 wins and one non-NE false alarm.
-For LaTeX font portability, utterances are shown in romanized Mandarin Pinyin with English glosses;
-exact Chinese character transcripts for all six inspected wins and two failures are recorded in
-\texttt{code/copyne/results/qualitative.md}.
+\subsection{Demo 2: CTC-WS}\label{sec:demo-ctcws}
+\paragraph{Setup.}
+\begin{itemize}
+  \item \textbf{Platform:} one NVIDIA RTX PRO 6000 GPU (cloud); official NeMo implementation, pretrained
+    FastConformer CTC large model, no training; greedy decoding, so one run per setting.
+  \item \textbf{Data:} demo on the NeMo tutorial set (10 GTC talk segments, 20 technical terms); ablation on full
+    LibriSpeech test-clean (2{,}620 utterances) and test-other (2{,}939). The bias list follows the is21
+    protocol~\cite{le2021triebias}: the rare words of the test set plus $N$ random distractors (seed 0).
+  \item \textbf{Default parameters:} context bonus $w_{cs}{=}3$, alignment weight $w_{ali}{=}0.6$, beam threshold 5.
+  \item \textbf{Metrics:} WER, B-WER (errors on rare words), U-WER (errors on other words) and false alarms (list words
+    output but not spoken); for the demo, recall and F1 of the list words.
+\end{itemize}
+
+\paragraph{Results.} We run the official NeMo tutorial: 10 GTC talk segments with a list of 20 technical terms (Table~\ref{tab:demo-ctcws}).
+CTC-WS halves the WER of greedy CTC and recovers most list words without any false alarm; a larger context bonus
+$w_{cs}$ recovers even more. For example, greedy \emph{first andvidious tensor r t compiler \dots\ pie torch} becomes
+\emph{first nvidia's tensorrt compiler \dots\ pytorch}, exactly the reference.
 
 \begin{table}[h]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.22\textwidth} >{\raggedright\arraybackslash}X@{}}
+\centering\small
+\begin{tabular}{@{}l c c c@{}}
 \toprule
-\textbf{Utterance / Gold NE} & \textbf{Baseline (CTC / Attn)} & \textbf{CopyNE ($\gamma{=}0.9$)} & \textbf{Observation} \\
+\textbf{System} & \textbf{WER (\%)} & \textbf{Recall} & \textbf{F1} \\
 \midrule
-\texttt{BAC009S0764W0179} \newline Person: {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} &
-  {\fontencoding{T1}\selectfont CTC \& Attn($+$dict): \emph{D\`eng Y\`us\=ong} (\emph{y\`u} ``jade''); Attn(nodict): \emph{d\v{e}ng y\`u s\=ong}} &
-  {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} (exact) &
-  Whole-entity copying resolves an exact personal-name homophone. \\
-\texttt{BAC009S0764W0281} \newline Brand: {\fontencoding{T1}\selectfont \textbf{Tu\`ol\v{a}ng}} &
-  {\fontencoding{T1}\selectfont CTC \& Attn(nodict): \emph{T\`el\v{a}ng}; Attn($+$dict): \emph{Tu\`ol\v{a}n} (partial)} &
-  {\fontencoding{T1}\selectfont \textbf{Tu\`ol\v{a}ng}} (exact) &
-  Soft $r_u$ biasing still corrupts the second character; copy fixes the span. \\
-\texttt{BAC009S0764W0284} \newline Org: {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (Microchip) &
-  {\fontencoding{T1}\selectfont Attn(nodict) \& Attn($+$dict): \emph{w\=eix\`{\i}n pi\`an} (``WeChat chip'')} &
-  {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (exact) &
-  Overrides a strong language-model prior toward ``WeChat''. \\
-\texttt{BAC009S0764W0122} (\texttt{test\_addne}) \newline {\fontencoding{T1}\selectfont \emph{su\={\i}r\'an}} (``although'', no NE) &
-  {\fontencoding{T1}\selectfont Attn(nodict): \emph{su\={\i}r\'an} (exact, no NE)} &
-  {\fontencoding{T1}\selectfont \textbf{S\=un Y\'ang}} (swimmer, false alarm) &
-  Honest failure: acoustic similarity triggers a spurious copy on non-NE speech. \\
+Greedy CTC (no biasing) & \ours{34.17} & \ours{0.07} & \ours{0.13} \\
+CTC-WS default ($w_{cs}{=}3$) & \ours{17.09} & \ours{0.70} & \ours{0.82} \\
+CTC-WS, $w_{cs}{=}5$ & \textbf{\ours{10.05}} & \textbf{\ours{0.90}} & \textbf{\ours{0.95}} \\
 \bottomrule
-\end{tabularx}
-\caption{Qualitative examples from our CopyNE demo on AISHELL-1 (romanized Pinyin; original Chinese
-characters are archived in \texttt{code/copyne/results/qualitative.md}).}\label{tab:demo-qual}
+\end{tabular}
+\caption{CTC-WS demo on the NeMo tutorial set (recall and F1 of the 20 list words; precision is \ours{1.00} in all
+runs). The paper reports \authorrep{14.02}$\to$\authorrep{10.48} WER on its 100-word GTC set. AR: author-reported,
+OUR: our own runs.}\label{tab:demo-ctcws}
 \end{table}
 
-\subsubsection{Reproduction issues}
-Five practical issues emerged when reproducing the released system end to end:
-\begin{enumerate}
-  \item \textbf{Dependency and WSL2 CUDA pins:} Upstream ships no \texttt{requirements.txt} and
-    conflicts on \texttt{torch==2.0.1} with \texttt{torchaudio==2.0.0}; we pinned Python~3.10.20
-    with \texttt{torchaudio==2.0.2} and \texttt{gradio==3.50.2}, and prepended
-    \texttt{/usr/lib/wsl/lib} plus venv \texttt{nvidia/*/lib} to \texttt{LD\_LIBRARY\_PATH} so
-    \texttt{libcudnn\_cnn\_infer.so.8} could locate \texttt{libcuda.so}.
-  \item \textbf{Broken AISHELL-1 download links:} \texttt{us.openslr.org} fails TLS verification
-    and OpenSLR mirrors throttle downloads, while \texttt{AISHELL/AISHELL-1} on Hugging Face lacks
-    test speakers \texttt{S0764..S0916}. Our \texttt{prepare\_data.py} pulls the verified
-    15.58~GB archive from \texttt{JazerJu/aishell1-full-slr33} with SHA-256 checks.
-  \item \textbf{Checkpoint mapping:} The single released Google Drive checkpoint (\texttt{avg.model})
-    is the 12-layer Conformer \texttt{CopyNE}$\dagger$
-    (\texttt{copyne-\allowbreak conformer.yaml}, \texttt{multi\_char.vocab}); the paper omits
-    \texttt{NE-CER} for this checkpoint.
-  \item \textbf{Dither variance and minor CER offset:} Upstream enables \texttt{dither=0.1} during
-    test-time filterbank extraction, making evaluation seed-dependent. Fixing \texttt{seed=1}, our
-    \texttt{copy\_attention} CER (\ours{4.66\%} / \ours{4.72\%}) differs slightly from the
-    paper's 3-seed average (\authorrep{5.05\%} / \authorrep{5.03\%}) due to seed dither variance and
-    the released checkpoint snapshot.
-  \item \textbf{No-dict coupling and \texttt{compute-necer.sh}:}
-    \texttt{LSTMContextCoder} crashes on an empty JSON dictionary and degrades catastrophically on
-    an \texttt{<unk>} placeholder (18 empty hypotheses, \ours{9.88\%} CER); using a zero-occurrence
-    in-vocab entry (\texttt{test-ne} / \texttt{test\_addne} exact $E{=}\{\emptyset\}$ equivalent)
-    avoids \texttt{<unk>} instability while still exhibiting elevated deletions (285 on
-    \texttt{test-ne}, \ours{8.69\%} CER) because the co-trained output layer expects non-null $r_u$
-    cues before entity boundaries. Separately, upstream \texttt{compute-necer.sh} strips 7 footer
-    lines (\texttt{head -n -7}), assuming both Mandarin and Other totals appear; our wrapper checks
-    mention completeness (3{,}082 / 3{,}393 mentions verified).
-\end{enumerate}
+On full LibriSpeech with a large list (rare words + 1{,}000 distractors), the picture changes: B-WER drops from
+\ours{9.43\%} to \ours{3.11\%}, but WER rises from \ours{2.07\%} to \ours{4.22\%} because of false alarms. The ablation
+below studies why.
 
-\subsection{Ablation study}
+\subsection{Ablation study: CTC-WS}\label{sec:ctc-ablation}
 \subsubsection{Design}
-\begin{table}[h]
-\centering
-\begin{tabularx}{\textwidth}{@{}l X X X@{}}
+\paragraph{Starting point.} With its default settings and a bias list of 5{,}250 words on test-clean, CTC-WS fixes many
+rare words (B-WER \ours{9.43\%}$\to$\ours{3.11\%}) but the error rate over all words doubles (WER
+\ours{2.07\%}$\to$\ours{4.22\%}), because list words are inserted where the speaker did not say them. The ablation looks
+for the cause. It asks five questions and changes one factor at a time (Table~\ref{tab:abl-design}).
+
+\paragraph{Terms.} The \emph{bias list} contains the \emph{targets} (the rare words that really occur in the test set:
+4{,}250 on test-clean) and $N$ \emph{distractors} (rare words that never occur, added to make the task realistic; 1{,}000
+by default). A \emph{global} list is one list for the whole test set; a \emph{per-speaker} list holds only the targets of
+one speaker plus the distractors. The search has three knobs: the context bonus $w_{cs}$ (extra score for each matching
+token; default 3), the alignment weight $w_{ali}$ (how strongly the greedy words are protected; default 0.6) and the beam
+threshold (how many partial matches are kept; default 5).
+
+\paragraph{Setup.} Official NeMo script, model \texttt{stt\_en\_fastconformer\_ctc\_large}, full test-clean (test-other in
+E7), distractor seed 0. Greedy decoding gives the same output every time, so each setting is run once.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.36\textwidth} l X@{}}
 \toprule
-\textbf{Variable} & \textbf{Values} & \textbf{Fixed} & \textbf{Metric} \\
+\textbf{Question} & \textbf{Exp.} & \textbf{What we change} \\
 \midrule
-\todo{context\_score / beam\_threshold / ...} & \todo{} & \todo{} & \todo{} \\
-\todo{Bias list size (100/500/1000 distractors)} & \todo{} & \todo{} & \todo{} \\
-\todo{Biasing component on/off} & \todo{} & \todo{} & \todo{} \\
+1. Do more distractors hurt? & E1 & 0, 100, 500, 1000, 2000, 5000, 10000 distractors (global list) \\
+2. Global list or per-speaker list? & E8 & One list per speaker (40 speakers), 0--5000 distractors \\
+3. Can tuning the search fix it? & E2 & $w_{cs}$ 1--6 $\times$ $w_{ali}$ 0--1; beam threshold 2--9 (global list, $N{=}1000$) \\
+ & E3 & the same $w_{cs}\times w_{ali}$ grid at $N{=}0$ and $5000$ \\
+ & E9 & $w_{cs}$ 1--5 with per-speaker lists \\
+4. Do short words or distractors cause it? & E4 & keep only list words of at least 1, 3, 5 or 7 characters \\
+ & E5 & a list of distractors only (no targets) \\
+5. Is it the same elsewhere? & E6 & a second model (CTC head of the hybrid FastConformer) \\
+ & E7 & the noisier test-other set \\
 \bottomrule
 \end{tabularx}
-\caption{Ablation design (agreed between both pairs at M2).}
+\caption{Ablation design: five questions and the experiments that answer them. Every run reports WER, B-WER, U-WER
+(is21 \texttt{score.py}) and false alarms (FA).}\label{tab:abl-design}
 \end{table}
 
 \subsubsection{Results}
-% One table/figure per variable. State seed and number of runs.
-\begin{table}[h]
+\paragraph{Questions 1 and 2: list size and list scope (E1, E8).} Fig.~\ref{fig:abl-scope} and
+Table~\ref{tab:abl-size}.
+\emph{Size:} going from 0 to 10{,}000 distractors raises WER only from \ours{4.10\%} to \ours{4.52\%}, so random
+distractors hurt slowly.
+\emph{Scope:} with one global list, about 1{,}500 list words are inserted wrongly (FA) and WER is twice the greedy WER.
+With one list per speaker (about 1{,}100 words), FA falls to \ours{198} and CTC-WS improves \emph{all} words: WER
+\ours{1.77\%} (below greedy \ours{2.07\%}) and B-WER \ours{2.48\%}.
+\textbf{Finding:} most false alarms are the rare words of \emph{other} utterances, which sound plausible; a small,
+relevant list matters more than anything else.
+
+\begin{figure}[!htbp]
 \centering
-\begin{tabular}{@{}l c c c c@{}}
+\includegraphics[width=\textwidth]{ctcws_ablation_scope.png}
+\caption{E1 vs.\ E8: WER (left) and false alarms (right) against the number of distractors, for a global list and a list
+per speaker (test-clean, our runs). The dashed line is greedy decoding without biasing.}\label{fig:abl-scope}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}l l r c c c r@{}}
 \toprule
-\textbf{Value} & \textbf{WER} & \textbf{B-WER} & \textbf{U-WER} & \textbf{False alarm} \\
+\textbf{Scope} & \textbf{Distractors} & \textbf{List size} & \textbf{WER} & \textbf{B-WER} & \textbf{U-WER} & \textbf{FA} \\
 \midrule
-\todo{} & \ours{} & \ours{} & \ours{} & \ours{} \\
+-- & no biasing & -- & \ours{2.07} & \ours{9.43} & \textbf{\ours{1.17}} & \ours{36} \\
+\midrule
+Global (E1) & 0 & 4{,}250 & \ours{4.10} & \ours{3.07} & \ours{4.22} & \ours{1419} \\
+ & 100 & 4{,}350 & \ours{4.11} & \ours{3.09} & \ours{4.24} & \ours{1427} \\
+ & 500 & 4{,}750 & \ours{4.16} & \ours{3.09} & \ours{4.29} & \ours{1450} \\
+ & 1000 & 5{,}250 & \ours{4.22} & \ours{3.11} & \ours{4.36} & \ours{1483} \\
+ & 2000 & 6{,}250 & \ours{4.25} & \ours{3.16} & \ours{4.38} & \ours{1499} \\
+ & 5000 & 9{,}250 & \ours{4.34} & \ours{3.44} & \ours{4.45} & \ours{1543} \\
+ & 10000 & 14{,}250 & \ours{4.52} & \ours{3.58} & \ours{4.64} & \ours{1638} \\
+\midrule
+Per speaker (E8) & 0 & 121 & \textbf{\ours{1.62}} & \textbf{\ours{2.38}} & \ours{1.52} & \ours{119} \\
+ & 100 & 221 & \ours{1.63} & \ours{2.41} & \ours{1.54} & \ours{126} \\
+ & 1000 & 1{,}121 & \ours{1.77} & \ours{2.48} & \ours{1.68} & \ours{198} \\
+ & 5000 & 5{,}121 & \ours{2.04} & \ours{2.88} & \ours{1.94} & \ours{345} \\
 \bottomrule
 \end{tabular}
-\caption{\todo{Ablation over variable X.}}
+\caption{E1 and E8: list size and scope (test-clean, error rates in \%, defaults; per-speaker list sizes are averages
+over 40 speakers). OUR: our own runs.}\label{tab:abl-size}
 \end{table}
 
-\subsubsection{Discussion}
-\todo{Trends, B-WER vs.\ U-WER trade-off, unexpected results.}
+\paragraph{Question 3: search parameters (E2, E3, E9).} Figs.~\ref{fig:abl-grid}--\ref{fig:abl-cs} and
+Table~\ref{tab:abl-cs}.
+A larger bonus $w_{cs}$ finds more rare words but inserts many more wrong ones: with a global list, WER grows from
+\ours{2.24\%} at $w_{cs}{=}1$ to \ours{12.56\%} at $w_{cs}{=}6$ (Table~\ref{tab:abl-cs}). A larger alignment weight
+$w_{ali}$ or a smaller beam does the opposite: fewer false alarms, more missed rare words (Figs.~\ref{fig:abl-grid}
+and~\ref{fig:abl-beam}). The same holds for 0 and 5{,}000 distractors (Fig.~\ref{fig:abl-e3}). With per-speaker lists the
+trade-off is milder: $w_{cs}{=}2$ gives the lowest WER (\ours{1.67\%}) and $w_{cs}{=}4$ the lowest B-WER
+(\ours{2.22\%}) (Fig.~\ref{fig:abl-cs}).
+\textbf{Finding:} with a global list, \emph{no} setting is better than greedy on WER and better than the default on B-WER
+at the same time. Surprisingly, a very large bonus makes B-WER \emph{worse} (\ours{3.11\%} at $w_{cs}{=}3$,
+\ours{4.36\%} at $w_{cs}{=}6$): a wrong list word with a high spotter score then beats the right one.
 
-\subsubsection{Limitations}
-\todo{Inference only, no retraining; data subset; number of seeds.}
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{.49\textwidth}
+  \centering\includegraphics[width=\textwidth]{ctcws_ablation_grid_wer.png}
+  \caption{WER (\%).}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{.49\textwidth}
+  \centering\includegraphics[width=\textwidth]{ctcws_ablation_grid_fa.png}
+  \caption{False alarms.}
+\end{subfigure}
+\caption{E2: $w_{cs}$ (\texttt{context\_score}) $\times$ $w_{ali}$ (\texttt{ctc\_ali\_token\_weight}) on test-clean,
+global list, $N{=}1000$ (our runs).}\label{fig:abl-grid}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{ctcws_ablation_e3_grid_size.png}
+\caption{E3: effect of $w_{cs}$ at three list sizes (global list, $w_{ali}{=}0.6$, test-clean, our runs).}\label{fig:abl-e3}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.8\textwidth]{ctcws_ablation_e2b_beam.png}
+\caption{E2: effect of the beam threshold (global list, $N{=}1000$, test-clean, our runs).}\label{fig:abl-beam}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{ctcws_ablation_e9_cs_scope.png}
+\caption{E2 vs.\ E9: effect of $w_{cs}$ with a global list and with a list per speaker ($N{=}1000$, $w_{ali}{=}0.6$,
+test-clean, our runs). The dashed line is greedy decoding without biasing.}\label{fig:abl-cs}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}c c c c r @{\qquad} c c c r@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Global list, $w_{ali}{=}0.6$ (E2)}} & \multicolumn{4}{c}{\textbf{Per-speaker list (E9)}} \\
+$w_{cs}$ & WER & B-WER & U-WER & FA & WER & B-WER & U-WER & FA \\
+\midrule
+1 & \textbf{\ours{2.24}} & \ours{6.53} & \textbf{\ours{1.71}} & \ours{254} & \ours{1.92} & \ours{6.44} & \textbf{\ours{1.37}} & \ours{38} \\
+2 & \ours{2.92} & \ours{3.65} & \ours{2.83} & \ours{801} & \textbf{\ours{1.67}} & \ours{3.37} & \ours{1.46} & \ours{95} \\
+3 & \ours{4.22} & \textbf{\ours{3.11}} & \ours{4.36} & \ours{1483} & \ours{1.77} & \ours{2.48} & \ours{1.68} & \ours{198} \\
+4 & \ours{6.01} & \ours{3.12} & \ours{6.36} & \ours{2314} & \ours{2.05} & \textbf{\ours{2.22}} & \ours{2.03} & \ours{332} \\
+5 & \ours{8.64} & \ours{3.61} & \ours{9.26} & \ours{3483} & \ours{2.64} & \ours{2.24} & \ours{2.69} & \ours{607} \\
+6 & \ours{12.56} & \ours{4.36} & \ours{13.57} & \ours{5119} & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{E2 and E9: effect of the context bonus $w_{cs}$ (test-clean, $N{=}1000$, error rates in \%; our runs).}\label{tab:abl-cs}
+\end{table}
+
+\paragraph{Questions 4 and 5: list content, other model, noisy speech (E4--E7).} Fig.~\ref{fig:abl-bars} and
+Table~\ref{tab:abl-other}.
+\emph{Short words (E4):} keeping only list words of at least 3 characters lowers WER from \ours{4.22\%} to \ours{3.48\%}
+with almost the same B-WER (\ours{3.16\%}); longer limits remove real rare words (B-WER \ours{6.49\%} at 7).
+\emph{Distractors only (E5):} a list without the targets barely changes the output (WER \ours{2.33\%}, B-WER
+\ours{10.33\%}), so both the gain and the damage come from the target words.
+\emph{Other model (E6):} on the hybrid FastConformer, B-WER falls from \ours{11.89\%} to \ours{4.18\%} but WER rises from
+\ours{2.77\%} to \ours{5.05\%}.
+\emph{Noisy speech (E7):} on test-other, B-WER falls from \ours{19.59\%} to \ours{7.48\%} but WER rises from
+\ours{4.24\%} to \ours{6.46\%}.
+\textbf{Finding:} the WER cost comes from the method itself, not from one model or one test set.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{ctcws_ablation_e4_e7_bars.png}
+\caption{E4--E7: WER and B-WER for list content, acoustic model and test set (global list, $N{=}1000$, our runs).}\label{fig:abl-bars}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}l l c c c r@{}}
+\toprule
+\textbf{Exp.} & \textbf{Setting} & \textbf{WER} & \textbf{B-WER} & \textbf{U-WER} & \textbf{FA} \\
+\midrule
+E4 & min.\ length 1 (default) & \ours{4.22} & \textbf{\ours{3.11}} & \ours{4.36} & \ours{1483} \\
+   & min.\ length 3 & \ours{3.48} & \ours{3.16} & \ours{3.52} & \ours{1082} \\
+   & min.\ length 5 & \ours{3.07} & \ours{3.92} & \ours{2.97} & \ours{823} \\
+   & min.\ length 7 & \textbf{\ours{2.95}} & \ours{6.49} & \textbf{\ours{2.51}} & \ours{613} \\
+\midrule
+E5 & distractors only (1{,}000 words) & \ours{2.33} & \ours{10.33} & \ours{1.35} & \ours{144} \\
+   & targets + distractors & \ours{4.22} & \ours{3.11} & \ours{4.36} & \ours{1483} \\
+\midrule
+E6 & hybrid CTC head, no biasing & \ours{2.77} & \ours{11.89} & \ours{1.65} & \ours{44} \\
+   & hybrid CTC head, $N{=}1000$ & \ours{5.05} & \ours{4.18} & \ours{5.16} & \ours{1649} \\
+\midrule
+E7 & test-other, no biasing & \ours{4.24} & \ours{19.59} & \ours{2.49} & \ours{62} \\
+   & test-other, $N{=}0$ & \ours{6.36} & \ours{7.20} & \ours{6.26} & \ours{1989} \\
+   & test-other, $N{=}1000$ & \ours{6.46} & \ours{7.48} & \ours{6.34} & \ours{2039} \\
+   & test-other, $N{=}5000$ & \ours{6.68} & \ours{7.81} & \ours{6.56} & \ours{2165} \\
+\bottomrule
+\end{tabular}
+\caption{E4--E7: list content, acoustic model and test set (global list, $N{=}1000$ unless stated, error rates in \%;
+our runs).}\label{tab:abl-other}
+\end{table}
+
+\FloatBarrier
+\subsubsection{Discussion}
+\begin{itemize}
+  \item \textbf{CTC-WS trades B-WER for U-WER.} Every global-list setting that lowers B-WER raises U-WER; the spotter
+    recovers rare words well (hit rate \ours{0.97} vs.\ \ours{0.91} greedy) but also inserts list words that were not
+    said. On test-clean, 44\% of the wrong changes are prefix or inflection variants of the spoken word
+    (\emph{coast}$\to$\emph{coasts}) and 28\% are short list words inserted in gaps (Section~\ref{sec:analysis}).
+  \item \textbf{List scope matters more than any parameter.} Going from a global list to per-speaker lists cuts false
+    alarms by a factor of 7.5 and turns a WER loss into a WER gain; no setting of $w_{cs}$, $w_{ali}$ or the beam threshold
+    achieves this with a global list.
+  \item \textbf{Distractors hurt slowly.} From 0 to 10{,}000 distractors, WER rises by only \ours{0.42} points with a
+    global list, so most false alarms come from the target words of other utterances, which are acoustically plausible,
+    rather than from random rare words.
+  \item \textbf{Unexpected:} a larger $w_{cs}$ eventually makes B-WER \emph{worse}. The reason is in the overlap
+    resolution of the NeMo code (candidates are ranked by spotter score before any check), which is the starting point of
+    our improvement in Section~\ref{sec:analysis}.
+\end{itemize}

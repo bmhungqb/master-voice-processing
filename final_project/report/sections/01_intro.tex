@@ -5,7 +5,7 @@ General-purpose speech recognizers favour frequent words and rarely see names, p
 vocabulary during training. These rare words are exactly what a user cares about: a contact name,
 a drug name, a term on a slide. Context-aware ASR feeds such information to the recognizer at run time
 (a list of words or entities, the dialogue history, or text from slides) and expects the transcript
-to contain the words of the context when they are spoken~\cite{pundak2018,zhao2019}.
+to contain the words of the context when they are spoken.
 Because the context changes with each user or call, retraining the model for every list is not an option.
 
 \paragraph{Example.} The audio says ``call Siobhan'' and the contact list contains \emph{Siobhan}, \emph{Sean} and \emph{Anna}.
@@ -14,13 +14,13 @@ A context-aware system should write ``call Siobhan''. If the context is forced t
 ``Siobhan'' even when the speaker said ``Sean''. This is a false alarm (over-biasing), and a good method must
 reduce errors on listed words without causing it.
 
-\paragraph{Metrics.} Besides the overall word error rate (WER), the field reports
-B-WER and U-WER, the WER computed only on words that are, or are not, in the bias list~\cite{le2021triebias},
-and R-WER, the share of listed-word tokens recognized wrongly. Phrase-level precision, recall and F1,
-named-entity error rates (NE-WER, NE-CER) and the false-alarm rate are also common.
-Definitions differ between papers, so numbers are compared only under the same setup.
+% \paragraph{Metrics.} Besides the overall word error rate (WER), the field reports
+% B-WER and U-WER, the WER computed only on words that are, or are not, in the bias list~\cite{le2021triebias},
+% and R-WER, the share of listed-word tokens recognized wrongly. Phrase-level precision, recall and F1,
+% named-entity error rates (NE-WER, NE-CER) and the false-alarm rate are also common.
+% Definitions differ between papers, so numbers are compared only under the same setup.
 
-\subsection{Taxonomy of approaches}
+\subsection{Taxonomy of approaches}\label{sec:intro-taxonomy}
 We organize the methods by \emph{where} the context enters the recognition pipeline (Fig.~\ref{fig:taxonomy}).
 This grouping is our own synthesis and is not a standard of the field.
 \begin{description}[leftmargin=1.2em,style=unboxed]
@@ -42,14 +42,18 @@ This grouping is our own synthesis and is not a standard of the field.
 \label{fig:taxonomy}
 \end{figure}
 
-\subsection{Scope and contributions}
-The project follows the research direction. We make four contributions.
-\begin{enumerate}
-  \item A survey of context-aware ASR across groups A--D, covering papers from A/A* conferences and Q1/Q2 journals
-    of the last 3--5 years, each summarized with its strengths and weaknesses (Section~\ref{sec:survey}).
-  \item A runnable demo of CopyNE~\cite{lin2024copyne}, with our own numbers set next to the author-reported ones (Section~\ref{sec:exp}).
-  \item An ablation study on the same system (Section~\ref{sec:exp}).
-  \item An in-depth analysis of one solution with a proposed improvement (Section~\ref{sec:analysis}).
-\end{enumerate}
-We found no Vietnamese study that targets contextual biasing in groups A--C directly, so the survey also notes
-what is missing for Vietnamese. This search is preliminary and does not prove that none exists.
+% \subsection{Scope and contributions}
+% The project follows the research direction. We make four contributions.
+% \begin{enumerate}
+%   \item A survey of context-aware ASR across groups A--D, covering papers from A/A* conferences and Q1/Q2 journals
+%     of the last 3--5 years, each summarized with its strengths and weaknesses (Section~\ref{sec:survey}).
+%   \item Runnable demos of CopyNE~\cite{lin2024copyne} (Mandarin AISHELL-1) and CTC-WS~\cite{andrusenko2024ctcws}
+%     (official NeMo code), with our own numbers set next to the author-reported ones (Sections~\ref{sec:demo-copyne}
+%     and~\ref{sec:demo-ctcws}).
+%   \item An ablation study of CTC-WS on full LibriSpeech: list size and scope, search parameters, list content, acoustic
+%     model and test condition (Section~\ref{sec:ctc-ablation}).
+%   \item An in-depth analysis of CTC-WS and a proposed improvement, CTC-WS+VR (verify-then-resolve), which beats the default
+%     CTC-WS on both WER and rare-word error on both LibriSpeech test sets (Section~\ref{sec:analysis}).
+% \end{enumerate}
+% We found no Vietnamese study that targets contextual biasing in groups A--C directly, so the survey also notes
+% what is missing for Vietnamese. This search is preliminary and does not prove that none exists.

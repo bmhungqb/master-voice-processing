@@ -5,6 +5,8 @@
 \usepackage{lmodern}
 \usepackage{graphicx,booktabs,tabularx,amsmath}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
 \graphicspath{{figures/}}
 
 \usetheme{metropolis}
@@ -15,9 +17,11 @@
 \newcommand{\authorrep}[1]{#1\textsuperscript{\textit{AR}}}
 \newcommand{\ours}[1]{#1\textsuperscript{\textit{OUR}}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\pro}{\item[\textcolor{mDarkTeal}{\textbf{+}}]}
+\newcommand{\con}{\item[\textcolor{mLightBrown}{\textbf{--}}]}
 
 \title{Context-aware ASR}
-\subtitle{Survey, Demo and Ablation Study}
+\subtitle{Survey, Demo, Ablation Study and Improvement}
 \author{Lê Thanh Long \and Trần Quang Hưng \and Lâm Minh Quang \and Bùi Mạnh Hùng}
 \institute{VNU-HCM, University of Science -- Faculty of IT\\Speech Processing, Master cohort 35\\Supervisors: Assoc.\ Prof.\ Dr.\ Đinh Điền, Dr.\ Châu Thành Đức, Dr.\ Đỗ Đức Hào}
 \date{November 2026}
@@ -27,436 +31,309 @@
 \maketitle
 
 \begin{frame}{Outline}
+  \setbeamertemplate{section in toc}[sections numbered]
   \tableofcontents
 \end{frame}
 
-\begin{frame}{Team and Tasks}
+% ======================================================================
+\section{Overview}
+\begin{frame}{Context-aware ASR: the problem}
+  \textbf{Context-aware automatic speech recognition (ASR)} is speech recognition that also uses \textbf{context} given by the user or the system,
+  so that rare words, out-of-vocabulary (OOV) words and proper names are recognized correctly.
+  \bigskip
+
   \small
-  \begin{tabularx}{\textwidth}{@{}l X X@{}}
+  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Member} & \textbf{Report/slides} & \textbf{Technical} \\
-    \midrule
-    Lê Thanh Long & Introduction + Group A & Demo \\
-    Trần Quang Hưng & Group B & Demo \\
-    Lâm Minh Quang & Group C & Ablation \\
-    Bùi Mạnh Hùng & Group D & Ablation \\
+    \textbf{Input} & Audio + context: a list of words / entities (contacts, domain terms), dialogue history,
+      slide content, \dots \\
+    \addlinespace
+    \textbf{Output} & A transcript in which the words / entities from the context are recognized correctly \\
+    \addlinespace
+    \textbf{Goal} & Fewer errors on context words (B-WER, recall) \textbf{without} hurting the rest (U-WER,
+      overall WER) and \textbf{without} inserting list words the speaker did not say (false alarms) \\
     \bottomrule
   \end{tabularx}
-  \vspace{4pt}\\ In-depth analysis and proposed improvement: whole team.
+  \medskip
+
+  {\footnotesize Example: audio ``call Siobhan'' --- plain speech recognition: \emph{call shiv on}; context-aware speech recognition with a contact list:
+  \emph{call \textbf{Siobhan}}.}
 \end{frame}
 
-\section{Introduction}
-\begin{frame}{Context-aware ASR}
-  \begin{itemize}
-    \item Plain ASR favours frequent words; names and domain terms are rare in training.
-    \item Context (contact list, terms, slides) is given at run time and changes per user, so no retraining.
-    \item Goal: fewer errors on listed words, \textbf{without} hurting the rest or inserting listed words that were not said.
-  \end{itemize}
-  \vspace{4pt}
-  \centering\small
-  \begin{tabular}{@{}l l@{}}
+\begin{frame}{Four approaches: where the list enters recognition}
+  \centering
+  \includegraphics[width=.86\textwidth]{taxonomy.pdf}\\[6pt]
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{A. Decoding-time biasing}\\
+    {\small List words get a bonus score during beam search.}\\[6pt]
+    \textbf{B. In-model biasing}\\
+    {\small The model takes the list as an extra input.}
+    \column{.48\textwidth}
+    \textbf{C. Post-recognition correction}\\
+    {\small Fix the transcript after recognition.}\\[6pt]
+    \textbf{D. Bias retrieval}\\
+    {\small Shrink a huge list to a few likely words first.}
+  \end{columns}
+\end{frame}
+
+% ======================================================================
+\section{Approaches}
+\begin{frame}{A. Decoding-time biasing}
+  \textbf{Idea:} while the recognizer searches for the best sentence, every candidate that is spelling a word from the list gets \textbf{extra points}. Rare words such as \emph{Siobhan} then survive the search instead of being dropped early. The model itself is not changed.
+  \bigskip
+
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Pros}
+    \begin{itemize}
+      \pro No retraining: the list is swapped at run time.
+      \pro Works with streaming models; small extra cost.
+    \end{itemize}
+    \column{.48\textwidth}
+    \textbf{Cons}
+    \begin{itemize}
+      \con The bonus weight must be tuned; long lists cause over-biasing.
+      \con Matches spellings, not sounds.
+    \end{itemize}
+  \end{columns}
+  \vfill
+  {\small\textbf{Methods surveyed:} Shallow-fusion contextual biasing (Interspeech 2019) $\cdot$ Trie-based deep biasing + shallow fusion (Interspeech 2021) $\cdot$ TurboBias (arXiv 2025)}
+\end{frame}
+
+\begin{frame}{B. In-model biasing}
+  \textbf{Idea:} the model reads the list as an extra input, through a biasing (attention) module or a Speech-LLM prompt, and learns when to use it; e.g.\ CopyNE copies a whole entity in one step.
+  \bigskip
+
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Pros}
+    \begin{itemize}
+      \pro Learns when to use the list; strong gains on entities.
+      \pro A copied name has no homophone errors.
+    \end{itemize}
+    \column{.48\textwidth}
+    \textbf{Cons}
+    \begin{itemize}
+      \con Needs training with the biasing module.
+      \con Can copy entities into speech that has none; long lists exceed the prompt.
+    \end{itemize}
+  \end{columns}
+  \vfill
+  {\small\textbf{Methods surveyed:} CLAS (SLT 2018) $\cdot$ CopyNE (ACL 2024) $\cdot$ MaLa-ASR (Interspeech 2024)}
+\end{frame}
+
+\begin{frame}{C. Post-recognition correction}
+  \textbf{Idea:} recognize normally first, then find list words in the audio or the transcript and replace the wrong words.
+  \bigskip
+
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Pros}
+    \begin{itemize}
+      \pro Works on top of any recognizer; CTC-WS needs no training.
+      \pro Edits are local and easy to explain.
+    \end{itemize}
+    \column{.48\textwidth}
+    \textbf{Cons}
+    \begin{itemize}
+      \con A similar-sounding list word can replace a correct word.
+      \con Cannot recover what the first pass lost completely.
+    \end{itemize}
+  \end{columns}
+  \vfill
+  {\small\textbf{Methods surveyed:} CTC-WS (Interspeech 2024) $\cdot$ Generative annotation (EMNLP 2025) $\cdot$ DARAG (Findings of ACL 2025)}
+\end{frame}
+
+\begin{frame}{D. Bias retrieval}
+  \textbf{Idea:} when the list is huge (thousands of entries), first retrieve the few words likely in this utterance, then pass only those to an A, B or C method.
+  \bigskip
+
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Pros}
+    \begin{itemize}
+      \pro Scales to very large lists (e.g.\ 200k entries).
+      \pro Protects the recognizer from distractors.
+    \end{itemize}
+    \column{.48\textwidth}
+    \textbf{Cons}
+    \begin{itemize}
+      \con A word the retriever misses cannot be recovered later.
+      \con Needs an extra trained retriever and index.
+    \end{itemize}
+  \end{columns}
+  \vfill
+  {\small\textbf{Methods surveyed:} BR-ASR (Interspeech 2025) $\cdot$ RECAST (Findings of EMNLP 2025)}
+\end{frame}
+
+% ======================================================================
+% ======================================================================
+\section{Ablation study (CTC-WS)}
+\begin{frame}{Ablation: questions we asked}
+  \textbf{What we saw} on \textbf{LibriSpeech test-clean} (same model, bias list of 5{,}250 words):\\[3pt]
+  \small
+  \begin{tabular}{@{}l c c l@{}}
     \toprule
-    Audio says ``call Siobhan'' & Output \\
+    & Greedy & CTC-WS & \\
     \midrule
-    Plain ASR & call \textbf{shiv on} \\
-    Context-aware & call \textbf{Siobhan} \\
-    Over-biased (speaker said ``Sean'') & call \textbf{Siobhan} \\
+    Errors on \textbf{rare words} (B-WER) & \ours{9.43\%} & \ours{3.11\%} & \textcolor{mDarkTeal}{\checkmark\ rare words fixed} \\
+    Errors on \textbf{all words} (WER) & \ours{2.07\%} & \ours{4.22\%} & \textcolor{mLightBrown}{\texttimes\ doubled (wrong insertions)} \\
     \bottomrule
   \end{tabular}\\[4pt]
-  {\footnotesize Metrics: WER; B-WER / U-WER = WER on words in / not in the list; false-alarm rate.}
+  \normalsize
+  \textbf{Why?} We asked five questions:
+  \begin{enumerate}\small
+    \item \textbf{List size:} does adding more distractor words hurt? \hfill {\footnotesize E1: 0--10{,}000 distractors}
+    \item \textbf{List scope:} one list for the whole test set, or one list per speaker? \hfill {\footnotesize E8}
+    \item \textbf{Search parameters:} can tuning bonus or beam fix it? \hfill {\footnotesize E2, E3, E9}
+    \item \textbf{List content:} do short words or pure distractors cause the errors? \hfill {\footnotesize E4, E5}
+    \item \textbf{Generality:} same behaviour on another model and on noisier speech? \hfill {\footnotesize E6, E7}
+  \end{enumerate}
+  \medskip
+
+  {\scriptsize Official NeMo code, LibriSpeech test-clean, one factor changed at a time. OUR: our own runs.}
 \end{frame}
 
-\begin{frame}{Taxonomy of Approaches}
+\begin{frame}{Ablation results (1, 2): list size and list scope}
   \centering
-  \includegraphics[width=\textwidth]{taxonomy.pdf}\\[4pt]
-  \begin{minipage}{.95\textwidth}
-    \small
-    \textbf{A} bonus score in beam search \quad \textbf{B} list as model input (module or LLM prompt)\\
-    \textbf{C} fix errors after recognition \quad \textbf{D1} shrink a long list \quad \textbf{D2} adapt the model
-  \end{minipage}
-\end{frame}
-
-\section{Survey of Methods}
-% One slide per paper; comparison slide at the end of the section
-\begin{frame}{Group A: Shallow-Fusion Biasing (Zhao et al., Interspeech 2019, A)}
-  \begin{columns}[T]
-    \begin{column}{.5\textwidth}
-      \textbf{Main idea}
-      \begin{itemize}
-        \item Bias list $\rightarrow$ contextual WFST; its score is added during beam search.
-        \item Bias at \textbf{word-piece} level with weight pushing, so a phrase is not pruned from the beam early.
-        \item Activate a phrase only after a context prefix; add proper-noun training data.
-      \end{itemize}
-    \end{column}
-    \begin{column}{.5\textwidth}
-      \textbf{Pros / Cons}
-      \begin{itemize}
-        \item[+] No retraining: swap the list at run time.
-        \item[+] Beats a conventional hybrid system on contextual tasks.
-        \item[--] Needs a tuned weight $\lambda$ and context prefixes.
-        \item[--] Matches spelling, not sound.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Group A: Trie Deep Biasing + Shallow Fusion (Le et al., Interspeech 2021, A)}
-  \begin{columns}[T]
-    \begin{column}{.5\textwidth}
-      \textbf{Main idea}
-      \begin{itemize}
-        \item Streaming RNN-T with three parts: generic WFST shallow fusion, trie-based deep biasing (joiner), biased NN-LM.
-        \item Trie over word pieces gives a binary ``can start / continue a bias word'' vector.
-        \item LibriSpeech B-WER (test-clean, $N{=}100$): \authorrep{14.1} $\rightarrow$ \authorrep{5.7}.
-      \end{itemize}
-    \end{column}
-    \begin{column}{.5\textwidth}
-      \textbf{Pros / Cons}
-      \begin{itemize}
-        \item[+] Gains from each part add up; U-WER nearly unchanged.
-        \item[+] About 200 MB vs.\ 4 GB for a hybrid baseline.
-        \item[--] Deep biasing degrades on lists much longer than in training (400--800 distractors).
-        \item[--] Trie biasing alone is weaker than WFST fusion.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \vfill{\scriptsize AR: author-reported.}
-\end{frame}
-
-\begin{frame}{Group B1: CopyNE (ACL 2024, A*)}
-  \noindent{\Large {\fontencoding{T1}\selectfont \emph{w\=eix\`{\i}n pi\`an} (``WeChat chip'')\ \(\longrightarrow\)\ \textbf{w\=eix\={\i}npi\`an} (Microchip)}}\par
-  {\footnotesize AISHELL-1 Mandarin utterance (romanized) from our CopyNE demo.}
-  \smallskip
-
-  \begin{columns}[T,onlytextwidth]
-    \column{.48\textwidth}
-    \textbf{Main idea}
-    \begin{itemize}
-      \item Extends CLAS~\cite{pundak2018} attention biasing so the decoder copies an \textbf{entire entity} in one step.
-      \item Confidence threshold $\gamma{=}0.9$ filters weak copies into character decoding.
-    \end{itemize}
-
-    \column{.47\textwidth}
-    \textbf{Pros / Cons}
-    \begin{itemize}
-      \item[+] Eliminates character homophone errors inside names; swap list without retraining.
-      \item[--] Offline beam search; noisy lists and non-NE false alarms hurt accuracy.
-    \end{itemize}
-  \end{columns}
-  \smallskip
-
-  \textbf{AISHELL-NE NE-CER (6L)}\quad Baseline \authorrep{14.03\%} \(\longrightarrow\)
-  CLAS \authorrep{13.12\%} \(\longrightarrow\) CopyNE \textbf{\authorrep{4.21\%}}~\cite{lin2024copyne}
-  \vfill{\scriptsize AR: author-reported.}
-\end{frame}
-
-\begin{frame}{Group B2: MaLa-ASR (Interspeech 2024, A)}
-  \begin{columns}[T,onlytextwidth]
-    \column{.48\textwidth}
-    \textbf{Main idea}
-    \begin{itemize}
-      \item Frozen WavLM-Large encoder + lightweight projector (15.7M) + frozen Vicuna-7B LLM (optional LoRA).
-      \item Inserts OCR keywords from presentation slides directly into the LLM instruction prompt.
-    \end{itemize}
-
-    \column{.47\textwidth}
-    \textbf{Pros / Cons}
-    \begin{itemize}
-      \item[+] Large B-WER drop with tiny U-WER cost; stays stable when test keywords are absent.
-      \item[--] High 7B decoding cost; long lists exceed prompt length and motivate Group~D1 retrieval.
-    \end{itemize}
-  \end{columns}
-  \medskip
-
-  \textbf{SlideSpeech L95 Test B-WER}\quad No keywords \authorrep{9.52\%} \(\longrightarrow\)
-  + Keywords \authorrep{5.47\%} \(\longrightarrow\) + LoRA \textbf{\authorrep{4.89\%}}~\cite{yang2024malaasr}
-  \vfill{\scriptsize AR: author-reported.}
-\end{frame}
-\begin{frame}{Group C: CTC-based Word Spotter (Interspeech 2024)}
-  \noindent{\Large \emph{pie torch}\ \(\longrightarrow\)\ \textbf{pytorch}}\par
-  {\footnotesize Greedy transcript and CTC-WS output from our GTC tutorial run.}
-  \medskip
-
-  \begin{columns}[T,onlytextwidth]
-    \column{.48\textwidth}
-    \textbf{Main idea}\par
-    Score list words against the CTC frames.
-    A winning word replaces the greedy words in its time span.
-
-    \column{.47\textwidth}
-    \textbf{Pros / Cons}\par
-    New lists need no retraining. A CTC head is required, and similar-sounding
-    entries can trigger false edits.
-  \end{columns}
-  \medskip
-
-  \textbf{GTC WER, 100 terms}\quad Greedy \authorrep{14.02\%}
-  \(\longrightarrow\) CTC-WS \authorrep{10.48\%}~\cite{andrusenko2024ctcws}
-\end{frame}
-
-\begin{frame}{Group C: Generative annotation (EMNLP 2025)}
-  \noindent{\Large \emph{m\v{\i} d\'e zh\`ong n\'{\i}}\ \(\longrightarrow\)\ \textbf{Midjourney}}\par
-  {\footnotesize Mandarin ASR span (romanized) and restored name, Luo et al., Table~4.}
-  \medskip
-
-  \begin{columns}[T,onlytextwidth]
-    \column{.48\textwidth}
-    \textbf{Main idea}\par
-    Retrieve names by sound. A trained decoder marks the mistaken words
-    in the transcript or declines the edit.
-
-    \column{.47\textwidth}
-    \textbf{Pros / Cons}\par
-    Handles names written in another script. Requires labelled examples
-    and an index of synthesized pronunciations.
-  \end{columns}
-  \medskip
-
-  \textbf{AISHELL NE-CER}\quad Whisper \authorrep{15.41\%}
-  \(\longrightarrow\) SS+GL \authorrep{7.41\%}~\cite{luo2025genannotation}
-\end{frame}
-
-\begin{frame}{Group C: DARAG (Findings of ACL 2025)}
-  \begin{columns}[T,onlytextwidth]
-    \column{.48\textwidth}
-    \textbf{Main idea}\par
-    Train a corrector on errors from real and synthesized speech.
-    Give it several ASR hypotheses and retrieved names to rewrite the utterance.
-    \column{.47\textwidth}
-    \textbf{Pros / Cons}\par
-    Alternatives can preserve a name lost in the first hypothesis.
-    Rewriting the sentence can also change words the recognizer got right.
-  \end{columns}
-  \medskip
-
-  \textbf{VoxPopuli WER (\%)}\quad ASR \authorrep{10.1}\quad
-  DARAG without retrieval \authorrep{9.4}\quad Full \textbf{\authorrep{8.6}}
-
-  {\footnotesize In-domain evaluation, Table 3~\cite{ghosh2025darag}.}
-\end{frame}
-
-\begin{frame}{Group C: How much of the transcript can change?}
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    Method & Unit of correction\\ \midrule
-    CTC-WS & A time interval supported by CTC frame scores.\\
-    Generative annotation & The transcript span marked for a retrieved name.\\
-    DARAG & The full sentence, generated from competing hypotheses and names.\\
-    \bottomrule
-  \end{tabularx}
-  \medskip
-
-  \textbf{Question for our ablation}\par
-  When the spotter recovers a rare word, how often does it also change
-  an ordinary word? We measure both B-WER and U-WER.
-\end{frame}
-
-\begin{frame}{Group D1: BR-ASR (Interspeech 2025, A)}
-  \centering
-  \includegraphics[width=.66\textwidth]{TV4_D1_BR-ASR_pipeline.png}\\[2pt]
-  \begin{minipage}{.95\textwidth}
-    \footnotesize
-    \textbf{Idea.} Retrieve first, then decode: a contrastive retriever picks the top-$K$ bias words from the speech itself, and only these go into the SpeechLLM prompt.\\
-    \textbf{Flow.} (1) Train: speech and bias-word vectors in one space, homophone hard negatives; (2) encode the full list once into a FAISS index (up to 200k words);
-    (3) per utterance, retrieve the top-$K$ words; (4) the SpeechLLM decodes with ``Bias words are: \dots''.
-  \end{minipage}
-\end{frame}
-
-\begin{frame}{Group D1: RECAST (EMNLP Findings 2025, A*)}
-  \centering
-  \includegraphics[width=.66\textwidth]{TV4_D1_RECASE_pipeline.png}\\[2pt]
-  \begin{minipage}{.95\textwidth}
-    \footnotesize
-    \textbf{Idea.} Use the decoder state of a frozen Whisper as the query to retrieve keywords; only the top-$\mathcal{K}$ go into the prompt.\\
-    \textbf{Flow.} (a) contrastive training of $\mathrm{KE}_\phi$, $\mathrm{DP}_\phi$ (6.5M params); (b) keyword tokens indexed once;
-    (c) per step kNN search, token matches chained into keyword spans, then ranked.
-  \end{minipage}
-\end{frame}
-
-\begin{frame}{Where the vocabulary enters recognition}
-  \begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
-    \toprule
-    Group & Example & Use of the vocabulary\\
-    \midrule
-    A & Shallow fusion~\cite{zhao2019} & Boost matching paths during beam search.\\
-    B1 & CopyNE~\cite{lin2024copyne} & Copy a dictionary entity in one decoding step.\\
-    B2 & MaLa-ASR~\cite{yang2024malaasr} & Pass OCR slide keywords in a Speech-LLM prompt.\\
-    \textbf{C} & \textbf{CTC-WS}~\cite{andrusenko2024ctcws} & Replace words in a time span after greedy decoding.\\
-    \textbf{C} & \textbf{Generative annotation}~\cite{luo2025genannotation} & Mark a transcript span for a name retrieved by sound.\\
-    D & BR-ASR~\cite{gong2025brasr} & Select a short list before prompting the recognizer.\\
-    \bottomrule
-  \end{tabularx}
-\end{frame}
-
-\section{Experiments}
-\begin{frame}{Demo: CopyNE Setup}
-  \begin{itemize}
-    \item \textbf{Model:} Released 12-layer Conformer \texttt{CopyNE}$\dagger$ (\texttt{avg.model}, 236.5~MB, beam 10, \texttt{seed=1}).
-    \item \textbf{Environment:} Single NVIDIA RTX~2060 SUPER (8~GB VRAM, WSL2 Ubuntu~24.04, PyTorch 2.0.1 + CUDA~11.7).
-    \item \textbf{Data:} AISHELL-1 official test (\texttt{test-ne}: 2{,}244 utts / 1{,}186 NEs; \texttt{test\_addne}: 7{,}176 utts, 4{,}800 non-NE).
-    \item \textbf{Checks:} 4 decoding modes + copy threshold $\gamma$ (0.0--0.99) and dictionary scale ($\times 0.85$--$\times 4$).
-    \item \textbf{Fixes:} Pinned legacy deps, WSL2 cuDNN path, SLR33 mirror, and \texttt{<unk>} empty-dict crash.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Demo: CopyNE Results on AISHELL-1}
-  \centering\footnotesize
-  \begin{tabular}{@{}l r r r r@{}}
-    \toprule
-    \textbf{Mode} & \textbf{test-ne CER} & \textbf{NE-CER} & \textbf{Non-NE CER} & \textbf{Non-NE FA} \\
-    \midrule
-    CTC greedy          & \ours{6.69} & \ours{10.45} & \ours{4.18} & \textbf{\ours{1}} \\
-    Attn (no dict)      & \ours{8.69} & \ours{18.61} & \textbf{\ours{3.64}} & \ours{2} \\
-    Attn ($+$dict)      & \ours{5.21} & \ours{6.47}  & \ours{3.90} & \ours{39} \\
-    CopyNE ($\gamma{=}0.9$) & \textbf{\ours{4.66}} & \textbf{\ours{2.50}} & \ours{4.70} & \ours{220} \\
-    \midrule
-    CopyNE$\dagger$ (paper~\cite{lin2024copyne}) & \authorrep{5.05} & -- & -- & -- \\
-    \bottomrule
-  \end{tabular}\\[6pt]
-  \raggedright
-  {\footnotesize AISHELL-1 \texttt{test-ne} (2{,}244 utts) and \texttt{test\_addne} non-NE subset (4{,}800 utts);
-  CER (\%), FA = non-NE utts with spurious copies; \texttt{seed=1}, beam 10, $n{=}1$.
-  AR: author-reported, OUR: our own runs.}\\[6pt]
-  \textbf{Takeaway:} Entity copying cuts NE-CER by \ours{76\%} relative over CTC (\ours{10.45\%} $\rightarrow$ \ours{2.50\%}),
-  at the cost of \ours{220} non-NE false alarms.
-\end{frame}
-
-\begin{frame}{Demo: Threshold and Dictionary Scaling}
-  \centering
-  \includegraphics[width=.62\textwidth]{copyne_dict_size.png}\\[2pt]
+  \includegraphics[width=.68\textwidth]{ctcws_ablation_scope.png}\\[2pt]
   \raggedright\small
   \begin{itemize}
-    \item \textbf{Threshold $\gamma$:} \texttt{0.0} gives \ours{735} FA; \texttt{0.9} balances CER (\ours{4.66\%}) and NE-CER (\ours{2.50\%}); \texttt{0.99} cuts FA to \ours{63}.
-    \item \textbf{Dict scale ($\times 4$):} 4{,}744 entries raise CER (\ours{4.66\%} $\rightarrow$ \ours{6.08\%}) and FA (\ours{131} $\rightarrow$ \ours{261}).
-    \item \textbf{Motivation:} Unfiltered lists hurt accuracy, motivating our CTC-WS ablation next.
+    \item \textbf{Size:} 0$\to$10{,}000 distractors raises WER only \ours{4.10}$\to$\ours{4.52}: distractors hurt slowly.
+    \item \textbf{Scope:} per-speaker lists cut false alarms $7.5\times$ (\ours{1483}$\to$\ours{198});
+      WER \textbf{\ours{1.77}} $<$ greedy \ours{2.07}, B-WER \ours{2.48}.
+    \item \textbf{Insight:} most false alarms are rare words of \emph{other} utterances; a small, relevant list matters most.
   \end{itemize}
-  \vfill
-  {\scriptsize AISHELL-1 \texttt{test-ne}, \texttt{copy\_attention}, $\gamma{=}0.9$ (plot), \texttt{seed=1}, beam 10, $n{=}1$. OUR: our own runs.}
+  {\scriptsize E1 vs.\ E8, test-clean, seed 0. OUR: our own runs.}
 \end{frame}
 
-\begin{frame}{Demo: CopyNE Qualitative Examples}
-  \footnotesize
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.17\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.29\textwidth} >{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Case} & \textbf{Reference} & \textbf{Baseline} & \textbf{CopyNE ($\gamma{=}0.9$)} \\
-    \midrule
-    Homophone \newline (\texttt{W0179}) &
-      {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} &
-      {\fontencoding{T1}\selectfont CTC/Attn($+$dict): \emph{D\`eng Y\`us\=ong} (\emph{y\`u} ``jade'')} &
-      {\fontencoding{T1}\selectfont \textbf{D\`eng Y\`us\=ong}} (exact) \\
-    LM prior \newline (\texttt{W0284}) &
-      {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (Microchip) &
-      {\fontencoding{T1}\selectfont Attn($\pm$dict): \emph{w\=eix\`{\i}n pi\`an} (``WeChat chip'')} &
-      {\fontencoding{T1}\selectfont \textbf{w\=eix\={\i}npi\`an}} (exact) \\
-    Non-NE FA \newline (\texttt{W0122}) &
-      {\fontencoding{T1}\selectfont \emph{su\={\i}r\'an}} (``although'', no NE) &
-      {\fontencoding{T1}\selectfont Attn(no dict): \emph{su\={\i}r\'an}} (exact) &
-      {\fontencoding{T1}\selectfont \textbf{S\=un Y\'ang}} (swimmer, false alarm) \\
-    \bottomrule
-  \end{tabularx}\\[8pt]
-  {\footnotesize Romanized Mandarin Pinyin from AISHELL-1 \texttt{test-ne} / \texttt{test\_addne};
-  original Chinese transcripts are in \texttt{code/copyne/results/qualitative.md}.}
+\begin{frame}{Ablation results (3): search parameters}
+  \centering
+  \includegraphics[width=.86\textwidth]{ctcws_ablation_e9_cs_scope.png}\\[2pt]
+  \raggedright\small
+  \begin{itemize}
+    \item Bigger bonus $\Rightarrow$ more rare words found, but false alarms grow fast.
+    \item With a global list, \textbf{no setting} beats greedy WER and default B-WER at once.
+    \item \textbf{Insight:} too large a bonus makes B-WER \emph{worse}: overlaps are resolved by spotter score, so a
+      wrong list word beats the right one $\Rightarrow$ our improvement.
+  \end{itemize}
+  {\scriptsize E2 vs.\ E9, test-clean, 1{,}000 distractors. OUR: our own runs.}
 \end{frame}
 
-% Ablation is part of Experiments
-\begin{frame}{CTC-WS ablation: global or per-speaker lists?}
-  With 1,000 distractors, the global list contains \ours{5,250} entries.
-  A per-speaker list averages about \ours{1,121}.
-  \medskip
-
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-    \toprule
-    Vocabulary & All (WER) & Rare (B-WER) & Other (U-WER)\\
-    \midrule
-    Greedy (bias off) & \ours{2.07} & \ours{9.43} & \textbf{\ours{1.17}}\\
-    Global            & \ours{4.22} & \ours{3.11} & \ours{4.36}\\
-    Per speaker       & \textbf{\ours{1.77}} & \textbf{\ours{2.48}} & \ours{1.68}\\
-    \bottomrule
-  \end{tabular*}
-  \smallskip
-
-  {\footnotesize E1 and E8. LibriSpeech test-clean, error rates (\%), seed 0, bonus 3.
-  AR: author-reported, OUR: our own runs.}
-  \medskip
-
-  Both lists recover more rare words. With the global list, mistakes on other words
-  outweigh that gain.
+\begin{frame}{Ablation results (4, 5): list content, other model, noisy speech}
+  \centering
+  \includegraphics[width=.9\textwidth]{ctcws_ablation_e4_e7_bars.png}\\[0pt]
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{E4--E5 content:} drop words $<$3 chars: WER \ours{4.22}$\to$\ours{3.48}, same B-WER.
+    \item \textbf{E6 hybrid model:} B-WER \ours{11.89}$\to$\ours{4.18}, WER \ours{2.77}$\to$\ours{5.05}.
+    \item \textbf{E7 test-other:} B-WER \ours{19.59}$\to$\ours{7.48}, WER \ours{4.24}$\to$\ours{6.46}.
+    \item \textbf{Insight:} the WER cost comes from the method, not from one model or test set.
+  \end{itemize}
+  {\scriptsize Global list, 1{,}000 distractors. OUR: our own runs.}
 \end{frame}
 
-\begin{frame}{CTC-WS ablation: context bonus and false alarms}
-  A larger bonus rewards each matching token in the context graph.
-  \medskip
-
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
-    \toprule
-    Bonus & False alarms (count) & B-WER (\%) & WER (\%)\\
-    \midrule
-    1 & {\color{mDarkTeal!75}\rule{2.13mm}{1.7mm}}\ \ours{38}
-      & \ours{6.44} & \ours{1.92}\\
-    2 & {\color{mDarkTeal!75}\rule{5.32mm}{1.7mm}}\ \ours{95}
-      & \ours{3.37} & \textbf{\ours{1.67}}\\
-    4 & {\color{mDarkTeal!75}\rule{18.60mm}{1.7mm}}\ \ours{332}
-      & \textbf{\ours{2.22}} & \ours{2.05}\\
-    5 & {\color{mDarkTeal!75}\rule{34.00mm}{1.7mm}}\ \ours{607}
-      & \ours{2.24} & \ours{2.64}\\
-    \bottomrule
-  \end{tabular*}
-  \smallskip
-
-  {\footnotesize E9. LibriSpeech test-clean, per-speaker lists, 1,000 distractors, seed 0.\\
-  AR: author-reported, OUR: our own runs.}
-  \medskip
-
-  Here, bonus 2 gives the lowest overall WER. Bonus 4 gives the lowest rare-word error.
+% ======================================================================
+\section{Improvement: CTC-WS+VR}
+\begin{frame}{Why CTC-WS inserts wrong words}
+  \centering
+  \includegraphics[width=.86\textwidth]{ctcws_vr_fa_taxonomy.png}\\[4pt]
+  \raggedright\small
+  \begin{itemize}
+    \item Wrong edits are mostly \textbf{word variants} (\emph{coast}$\to$\emph{coasts}) and \textbf{short words in gaps}.
+    \item \textbf{Root cause:} overlapping candidates are resolved by \emph{spotter score} \textbf{before} any check,
+      so a later filter can only reject; it cannot pick the right word.
+  \end{itemize}
+  {\scriptsize Default CTC-WS, 1{,}000 distractors. OUR: our own runs.}
 \end{frame}
 
-\section{In-depth Analysis}
-\begin{frame}{CTC-WS: checking a word before replacement}
-  \begin{columns}[T,onlytextwidth]
-    \column{.44\textwidth}
-    \textbf{Rule filter}\par
-    Block gap insertions and prefix changes such as \emph{coast/coasts}.
-    \smallskip
-
-    \textbf{Learned verifier}\par
-    Use the acoustic margin, word overlap and spelling to accept or reject an edit.
-
-    \column{.53\textwidth}
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
-      \toprule
-      System & WER & B-WER\\\midrule
-      Greedy        & \ours{4.24} & \ours{19.59}\\
-      Spotter only  & \ours{7.52} & \textbf{\ours{7.29}}\\
-      + rule        & \ours{4.76} & \ours{8.62}\\
-      + verifier    & \textbf{\ours{3.38}} & \ours{9.72}\\
-      \bottomrule
-    \end{tabular*}
-  \end{columns}
+\begin{frame}{CTC-WS+VR: verify, then resolve}
+  \centering
+  \begin{tikzpicture}[node distance=3mm and 4mm, every node/.style={font=\footnotesize},
+    box/.style={draw, rounded corners, align=center, minimum height=9mm, inner sep=2pt},
+    old/.style={box, fill=gray!15}, new/.style={box, fill=orange!25}, arr/.style={-latex, thick}]
+    \node[box] (a1) {CTC\\log-probs};
+    \node[box, right=of a1] (s1) {word\\spotter};
+    \node[old, right=of s1] (r1) {resolve overlaps\\by \emph{spotter score}};
+    \node[old, right=of r1] (f1) {keep if it\\beats greedy};
+    \node[box, right=of f1] (m1) {merge};
+    \foreach \x/\y in {a1/s1, s1/r1, r1/f1, f1/m1} \draw[arr] (\x) -- (\y);
+    \node[left=1mm of a1, font=\footnotesize\bfseries] {CTC-WS};
+    \node[box, below=8mm of a1] (a2) {CTC\\log-probs};
+    \node[box, right=of a2] (s2) {spotter:\\\emph{all} candidates};
+    \node[new, right=of s2] (v2) {verifier:\\probability $p$};
+    \node[new, right=of v2] (r2) {resolve overlaps\\by $p$, keep $p\ge\tau$};
+    \node[box, right=of r2] (m2) {merge};
+    \foreach \x/\y in {a2/s2, s2/v2, v2/r2, r2/m2} \draw[arr] (\x) -- (\y);
+    \node[left=1mm of a2, font=\footnotesize\bfseries] {CTC-WS+VR};
+  \end{tikzpicture}
   \medskip
 
-  The verifier lowers overall WER below greedy. Some correct rare words are lost.
-  \smallskip
-
-  {\footnotesize LibriSpeech test-other, errors (\%), global list, 1,000 distractors, seed 0.
-  Spotter bonus 4, alignment weight 1, beam 5. AR: author-reported, OUR: our own runs.}
+  \raggedright\small
+  \begin{itemize}
+    \item \textbf{Verifier} (gradient boosting): spotter and greedy scores, full-sum CTC likelihood of the word,
+      4-gram LM context (is the sentence more likely with the list word?).
+    \item Trained on dev-clean / dev-other + train-clean-100; \textbf{no ASR retraining}.
+    \item $\tau{=}0.03$ chosen on dev; test sets used only once.
+  \end{itemize}
 \end{frame}
 
+\begin{frame}{CTC-WS+VR: better on both WER and B-WER}
+  \centering
+  \includegraphics[width=\textwidth]{ctcws_vr_main_bars.png}\\[2pt]
+  \raggedright\small
+  \begin{itemize}
+    \item vs.\ default CTC-WS: \textbf{WER $-54\%$ / $-43\%$}, \textbf{B-WER $-10\%$ / $-9\%$} (test-clean / test-other);
+      significant in a paired bootstrap.
+    \item Wins on both metrics in all 12 seed / list-size settings, and zero-shot on a second model.
+  \end{itemize}
+  {\scriptsize Full LibriSpeech test sets, rare words + 1{,}000 distractors, seed 0. OUR: our own runs.}
+\end{frame}
+
+% ======================================================================
 \section{Conclusion}
 \begin{frame}{Conclusion}
+  \textbf{Contributions}
   \begin{itemize}
-    \item \todo{Contributions}
-    \item \todo{Limitations}
-    \item \todo{Future work}
+    \item Survey of four approaches (A--D) with pros and cons.
+    \item Demos of CopyNE and CTC-WS with released code.
+    \item CTC-WS ablation: list scope matters more than any parameter.
+    \item \textbf{CTC-WS+VR}: beats CTC-WS on WER and B-WER on both test sets, without retraining.
   \end{itemize}
 \end{frame}
 
-\begin{frame}[standout]Thank you! Questions?\end{frame}
+% ======================================================================
+\section{Demo}
+\newcommand{\zh}[1]{\raisebox{-.2em}{\includegraphics[height=1.25em]{zh/#1}}}
+\begin{frame}{Demo: CopyNE, CTC-WS and CTC-WS+VR}
+  \small
+  \textbf{CopyNE} (Mandarin, AISHELL-1) \hfill {\footnotesize CTC / attention vs.\ CopyNE ($\gamma{=}0.9$)}\\[2pt]
+  \begin{tabularx}{\linewidth}{@{}l l l X@{}}
+    \toprule
+    Case & Without copying & CopyNE & \\
+    \midrule
+    Rare name & \zh{yusong_wrong} (homophone) & \zh{yusong_right} & \checkmark\ copied from the list \\
+    No entity in speech & \zh{jianshe_xingwei} (correct) & \zh{jianshe_yinhang} & \texttimes\ false alarm \\
+    Big list (1{,}186 names) & \zh{telang}\,/\,\zh{tuolan} & \zh{tuolang} & \checkmark\ copied from the list \\
+    \bottomrule
+  \end{tabularx}
+  \smallskip
 
-\appendix
-\begin{frame}[allowframebreaks]{References}
-  \footnotesize\nocite{*}
-  \bibliographystyle{unsrt}
-  \bibliography{../report/refs}
+  \textbf{CTC-WS vs.\ CTC-WS+VR} (English, LibriSpeech; same audio and list)\\[2pt]
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l l l l@{}}
+    \toprule
+    Reference & Greedy & CTC-WS & CTC-WS+VR \\
+    \midrule
+    \emph{bergson} & \emph{burkson} & \textbf{bergson} \checkmark & \textbf{bergson} \checkmark \\
+    \emph{proof} & \emph{proof} & \textbf{proofs} \texttimes & \emph{proof} \checkmark\ (rejected) \\
+    \emph{timaeus \dots\ republic} & misses \emph{timaeus} & \textbf{timaeus} \checkmark\,/\,\textbf{republican} \texttimes & \textbf{timaeus} \checkmark\,/\,\emph{republic} \checkmark \\
+    \bottomrule
+  \end{tabular*}
 \end{frame}
+
+\begin{frame}[standout]Thank you!\end{frame}
+
 
 \end{document}

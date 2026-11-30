@@ -1,5 +1,23 @@
-\section{Conclusion}
-\todo{Summary of contributions, limitations, future work.}
+\section{Conclusion}\label{sec:conclusion}
 
-\paragraph{Reproducibility.} See \texttt{README.md} in the deliverable folder. Notebooks run
-from scratch on Colab/Kaggle with library versions and seeds stated.
+\subsection{Contributions}
+\begin{enumerate}
+  \item \textbf{Survey.} We reviewed context-aware ASR in four groups (decoding-time biasing, in-model biasing,
+    post-recognition correction, bias retrieval), with recent papers from A/A* venues, each summarized with its method,
+    evidence, strengths and weaknesses, and compared in one table (Section~\ref{sec:survey}).
+  \item \textbf{Two demos with released code.} CopyNE on Mandarin AISHELL-1: copying whole entities cuts NE-CER from
+    \ours{10.45\%} (CTC greedy) to \ours{2.50\%}, at the cost of false alarms on entity-free speech; $\gamma$ and
+    dictionary-size sweeps quantify this trade-off. CTC-WS with the official NeMo code: on the tutorial set WER drops from
+    \ours{34.17\%} to \ours{17.09\%} (Sections~\ref{sec:demo-copyne} and~\ref{sec:demo-ctcws}).
+  \item \textbf{Ablation study of CTC-WS} on the full LibriSpeech test sets (nine experiments, more than 80 settings). With
+    one list for a whole test set, CTC-WS lowers B-WER by two thirds but doubles WER; the bias-list scope matters more than
+    any search parameter (one list per speaker: WER \ours{1.77\%} vs.\ \ours{4.22\%}), and no parameter setting improves
+    both WER and B-WER (Section~\ref{sec:ctc-ablation}).
+  \item \textbf{In-depth analysis and a new method, CTC-WS+VR.} We traced the false alarms to the overlap resolution of
+    the spotter, which ranks candidates by spotter score before any check. CTC-WS+VR scores all candidates with a learned
+    verifier (spotter and greedy scores, full-sum CTC likelihood, 4-gram LM context) and resolves overlaps by its
+    probability. With the threshold chosen on dev, it beats the default CTC-WS on both metrics on both test sets
+    (test-clean \ours{1.94} / \ours{2.79} vs.\ \ours{4.22} / \ours{3.11} WER / B-WER; test-other \ours{3.67} / \ours{6.77}
+    vs.\ \ours{6.46} / \ours{7.48}), significantly in a paired bootstrap, across distractor seeds and list sizes, and
+    zero-shot on a second acoustic model, without retraining the ASR model (Section~\ref{sec:analysis}).
+\end{enumerate}

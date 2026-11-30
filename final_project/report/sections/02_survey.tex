@@ -1,18 +1,17 @@
 \section{Survey of Methods}\label{sec:survey}
 
-Each group covers 1--3 papers; in total at least 5 papers from A/A* conferences or Q1/Q2
-journals of the last 3--5 years.
+At this part, we survey the recent works for each approach in the taxonomy of context-aware ASR (Section~\ref{sec:intro-taxonomy}).
 
 % ---- Template for ONE paper. Copy this call for each paper. ----
 \newcommand{\paperbox}[8]{%
   \subsubsection{#1}
   \begin{description}[leftmargin=0pt,style=nextline]
-    \item[Reference] #2
+    % \item[Reference] #2
     \item[Main idea] #3
-    \item[Architecture / method] #4
-    \item[Data and key results] #5
+    \item[Method] #4
+    % \item[Data and key results] #5
     \item[Strengths] #6
-    \item[Weaknesses / limitations] #7
+    \item[Limitations] #7
     \item[Relevance to this project] #8
   \end{description}
 }
@@ -29,7 +28,8 @@ and $\lambda$ the biasing weight~\cite{zhao2019}. The list can change per uttera
 We survey two A-ranked Interspeech papers and one recent preprint.
 
 \paperbox{Shallow-Fusion End-to-End Contextual Biasing~\cite{zhao2019}}
-  {Zhao et al.\ (Google), Interspeech 2019, pp.~1418--1422, rank A. No official code known to us.}
+  {}
+  % {Zhao et al.\ (Google), Interspeech 2019, pp.~1418--1422, rank A. No official code known to us.}
   {End-to-end models keep only a few candidates in the beam and handle proper nouns poorly, so a biasing phrase is often
    pruned before it can be scored. The paper makes shallow-fusion biasing work for such models and, for the first time
    according to the authors, beats a strong conventional (hybrid) system on contextual tasks.}
@@ -40,8 +40,9 @@ We survey two A-ranked Interspeech papers and one recent preprint.
    (ii) word-piece units rather than graphemes, which gives sparser matches; (iii) activating a phrase only after
    a context prefix, to avoid over-biasing; (iv) training with extra proper-noun data, including synthetic TTS utterances.
    The biasing step itself needs no training.}
-  {Test sets: voice search, songs, contacts (real and TTS) and apps. The abstract reports better results than a conventional
-   state-of-the-art model across these tasks~\cite{zhao2019}. \todo{Add 1--2 key WER numbers from the PDF, wrapped in \texttt{\textbackslash authorrep}; the PDF could not be opened when drafting.}}
+  {}
+  % {Test sets: voice search, songs, contacts (real and TTS) and apps. The abstract reports better results than a conventional
+  %  state-of-the-art model across these tasks~\cite{zhao2019}. \todo{Add 1--2 key WER numbers from the PDF, wrapped in \texttt{\textbackslash authorrep}; the PDF could not be opened when drafting.}}
   {Simple and model-agnostic: the list is swapped at run time without retraining.
    Works with production-scale end-to-end models and established the shallow-fusion recipe used by later work.}
   {Needs a hand-tuned weight $\lambda$ and, for precision, strong context prefixes such as ``call'' or ``play''~\cite{le2021triebias}.
@@ -50,8 +51,9 @@ We survey two A-ranked Interspeech papers and one recent preprint.
   {Defines the baseline mechanism of Group A and the over-biasing trade-off that every later group tries to avoid.}
 
 \paperbox{Contextualized Streaming End-to-End ASR with Trie-Based Deep Biasing and Shallow Fusion~\cite{le2021triebias}}
-  {Le et al.\ (Facebook AI), Interspeech 2021, rank A. Public: the evaluation setup (biasing lists) on LibriSpeech,
-   \url{https://github.com/facebookresearch/fbai-speech/tree/master/is21_deep_bias}; no model code is linked in the paper.}
+  {}
+  % {Le et al.\ (Facebook AI), Interspeech 2021, rank A. Public: the evaluation setup (biasing lists) on LibriSpeech,
+  %  \url{https://github.com/facebookresearch/fbai-speech/tree/master/is21_deep_bias}; no model code is linked in the paper.}
   {Combine three complementary techniques in one streaming RNN-T system, so that rare long-tail words are recognized
    without a large model: a generic WFST for shallow fusion, a trie-based deep biasing module, and a neural language model that also sees the biasing list.}
   {(1) \emph{WFST shallow fusion} applied on word pieces before beam pruning, with dynamic replacement of the bias list and no need for context prefixes.
@@ -59,13 +61,14 @@ We survey two A-ranked Interspeech papers and one recent preprint.
    telling which word pieces can start or continue a bias word, and this vector is fed into the RNN-T joiner (DB-RNNT).
    (3) \emph{NNLM contextualization}: the same vector is fed into the neural LM (DB-NNLM, trainable on text only),
    which is shallow-fused with the RNN-T. The final system uses all three.}
-  {LibriSpeech with an artificial bias list per utterance (all rare reference words plus $N$ distractors, $N\in\{100,500,1000,2000\}$),
-   and in-house video and voice-assistant data. B-WER on test-clean / test-other at $N{=}100$:
-   RNN-T baseline \authorrep{14.1}/\authorrep{30.6}, WFST only \authorrep{9.4}/\authorrep{22.2}, final system \authorrep{5.7}/\authorrep{14.1};
-   at $N{=}2000$ the final system gets \authorrep{7.3}/\authorrep{18.9}.
-   DB-NNLM gives \authorrep{19.5\%} average relative B-WER gain over WFST + DB-RNNT. On in-house data the final system improves
-   over a hybrid baseline by \authorrep{5.4\%}--\authorrep{9.3\%} with a model of about 200~MB instead of 4~GB (8-bit quantized).
-   U-WER stays almost unchanged.}
+  {}
+  % {LibriSpeech with an artificial bias list per utterance (all rare reference words plus $N$ distractors, $N\in\{100,500,1000,2000\}$),
+  %  and in-house video and voice-assistant data. B-WER on test-clean / test-other at $N{=}100$:
+  %  RNN-T baseline \authorrep{14.1}/\authorrep{30.6}, WFST only \authorrep{9.4}/\authorrep{22.2}, final system \authorrep{5.7}/\authorrep{14.1};
+  %  at $N{=}2000$ the final system gets \authorrep{7.3}/\authorrep{18.9}.
+  %  DB-NNLM gives \authorrep{19.5\%} average relative B-WER gain over WFST + DB-RNNT. On in-house data the final system improves
+  %  over a hybrid baseline by \authorrep{5.4\%}--\authorrep{9.3\%} with a model of about 200~MB instead of 4~GB (8-bit quantized).
+  %  U-WER stays almost unchanged.}
   {Streaming; strong, complementary gains; no retraining for a new list; small footprint; releases the biasing-list protocol, which makes B-WER/U-WER comparisons reproducible.}
   {Deep biasing (DB-RNNT, DB-NNLM) was trained with only 400--800 distractors and degrades on much longer lists;
    trie-based deep biasing alone is weaker than WFST shallow fusion; the NNLM gain is smaller on in-house data;
@@ -73,15 +76,17 @@ We survey two A-ranked Interspeech papers and one recent preprint.
   {Provides the B-WER/U-WER protocol and the list-size effect that our dictionary-size ablation on CopyNE also probes.}
 
 \paperbox{TurboBias: Universal ASR Context-Biasing powered by GPU-accelerated Phrase-Boosting Tree~\cite{andrusenko2025turbobias}}
-  {Andrusenko et al.\ (NVIDIA), 2025. arXiv preprint (the arXiv comments say ASRU 2025; ASRU is unranked), so it does \emph{not} count toward the survey threshold. Code: NeMo toolkit.}
+  {}
+  % {Andrusenko et al.\ (NVIDIA), 2025. arXiv preprint (the arXiv comments say ASRU 2025; ASRU is unranked), so it does \emph{not} count toward the survey threshold. Code: NeMo toolkit.}
   {Shallow-fusion phrase boosting that is fast on GPU and works with CTC, RNN-T and attention encoder--decoder (AED) models alike, even with up to 20K phrases.}
   {An Aho--Corasick prefix tree is built over the tokenized phrases with backoff (failure) links and a modified weight rule:
    a non-root arc at depth $d>1$ gets bonus $c_0\beta+\ln d$ (example $c_0{=}1$, $\beta{=}2$) instead of a uniform reward at the final node.
    The tree is stored as a GPU table (adapted from NGPU-LM) queried over the whole vocabulary,
    with a Triton kernel so that CUDA graphs can be used. For AED the end-of-sequence score is raised to avoid truncating a phrase.}
-  {FastConformer CTC / RNN-T (114M) / AED (179M) models trained on 24K hours of English; test sets Earnings21, MultiMed and CSTalks.
-   On CSTalks with RNN-T beam search the phrase F-score goes from \authorrep{44.2} to \authorrep{82.9} and WER from \authorrep{12.8} to \authorrep{9.6}.
-   The speed cost is about \authorrep{2--5\%} RTFx. With 20K phrases the F-score is \authorrep{78.4}\% and WER \authorrep{11.42}\%.}
+  {}
+  % {FastConformer CTC / RNN-T (114M) / AED (179M) models trained on 24K hours of English; test sets Earnings21, MultiMed and CSTalks.
+  %  On CSTalks with RNN-T beam search the phrase F-score goes from \authorrep{44.2} to \authorrep{82.9} and WER from \authorrep{12.8} to \authorrep{9.6}.
+  %  The speed cost is about \authorrep{2--5\%} RTFx. With 20K phrases the F-score is \authorrep{78.4}\% and WER \authorrep{11.42}\%.}
   {One framework for all major model types; negligible slowdown; scales to thousands of phrases; open source.}
   {Preprint only. English only, one GPU type and one model scale; beam search is offline;
    greedy decoding can hurt words outside the list; boosting weights are tuned on development sets.}
@@ -110,8 +115,9 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
 (CopyNE, ACL 2024, rank A*; MaLa-ASR, Interspeech 2024, rank A).
 
 \paperbox{CLAS: Deep Context End-to-End Contextual ASR~\cite{pundak2018}}
-  {Pundak et al.\ (Google), IEEE SLT 2018, pp.~418--425, unranked. Included as the foundational
-   milestone of Group~B1 (outside the 3--5 year threshold). No official code released.}
+  {}
+  % {Pundak et al.\ (Google), IEEE SLT 2018, pp.~418--425, unranked. Included as the foundational
+  %  milestone of Group~B1 (outside the 3--5 year threshold). No official code released.}
   {Replace shallow-fusion rescoring with an all-neural contextual attention network, Contextual
    Listen, Attend and Spell (CLAS), jointly trained to attend to an open-vocabulary list of
    n-gram bias phrases during decoding~\cite{pundak2018}.}
@@ -123,15 +129,16 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
    and matched spans append a special \texttt{</bias>} target symbol. For large lists,
    \emph{Bias-Conditioning} activates a phrase only after its prefix appears in the partial
    hypothesis~\cite{pundak2018}.}
-  {Trained on ${\sim}25{,}000$~h (33M English utterances). In bias-free tests, CLAS evaluated
-   without phrases (CLAS-NB) outperforms vanilla LAS on Voice Search (\authorrep{6.9\%} to
-   \authorrep{6.4\%} WER) and Dictation (\authorrep{5.5\%} to \authorrep{4.5\%}). On contextual
-   TTS sets (CLAS-NB / LAS+OTF / CLAS): Songs (avg.~303 phrases)
-   \authorrep{18.7\%} / \authorrep{9.4\%} / \authorrep{6.9\%}, Contacts (avg.~75)
-   \authorrep{28\%} / \authorrep{17.7\%} / \authorrep{7.9\%}, and Talk-To (avg.~3,255)
-   \authorrep{10.8\%} / \authorrep{5.2\%} / \authorrep{14\%}---where CLAS degrades on 3k+ phrases,
-   and Bias-Conditioning lowers Talk-To WER to \authorrep{7.4\%} (\authorrep{5.6\%} with OTF
-   rescoring)~\cite{pundak2018}.}
+  {}
+  % {Trained on ${\sim}25{,}000$~h (33M English utterances). In bias-free tests, CLAS evaluated
+  %  without phrases (CLAS-NB) outperforms vanilla LAS on Voice Search (\authorrep{6.9\%} to
+  %  \authorrep{6.4\%} WER) and Dictation (\authorrep{5.5\%} to \authorrep{4.5\%}). On contextual
+  %  TTS sets (CLAS-NB / LAS+OTF / CLAS): Songs (avg.~303 phrases)
+  %  \authorrep{18.7\%} / \authorrep{9.4\%} / \authorrep{6.9\%}, Contacts (avg.~75)
+  %  \authorrep{28\%} / \authorrep{17.7\%} / \authorrep{7.9\%}, and Talk-To (avg.~3,255)
+  %  \authorrep{10.8\%} / \authorrep{5.2\%} / \authorrep{14\%}---where CLAS degrades on 3k+ phrases,
+  %  and Bias-Conditioning lowers Talk-To WER to \authorrep{7.4\%} (\authorrep{5.6\%} with OTF
+  %  rescoring)~\cite{pundak2018}.}
   {Fully end-to-end; supports arbitrary out-of-vocabulary phrases without retraining; learns when
    to suppress biasing via the \texttt{no-bias} option.}
   {Attention weights blur as the bias list exceeds roughly 1{,}000 phrases unless prefix
@@ -141,9 +148,10 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
    complete entities~\cite{lin2024copyne}.}
 
 \paperbox{CopyNE: Better Contextual ASR by Copying Named Entities~\cite{lin2024copyne}}
-  {Zhou et al.\ (Soochow University \& Huawei Cloud), ACL 2024 (Long Papers), pp.~2675--2686,
-   rank A*. Code, manifests and pretrained checkpoint (\texttt{avg.model}) at
-   \url{https://github.com/zsLin177/CopyNE}.}
+  {}
+  % {Zhou et al.\ (Soochow University \& Huawei Cloud), ACL 2024 (Long Papers), pp.~2675--2686,
+  %  rank A*. Code, manifests and pretrained checkpoint (\texttt{avg.model}) at
+  %  \url{https://github.com/zsLin177/CopyNE}.}
   {Treat each named entity in the dictionary as an indivisible unit rather than predicting its
    characters one by one, letting the decoder either emit a character or copy an entire entity
    span in a single step (Eq.~\ref{eq:copyne})~\cite{lin2024copyne}.}
@@ -156,17 +164,18 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
    in-batch negative sampling ($\beta{=}2$); at inference, beam search (size 10) filters
    low-confidence copies whenever $\max_{i \neq \emptyset} P_c(i \mid \hat{y}_{\le u}) < \gamma$
    (default $\gamma{=}0.9$)~\cite{lin2024copyne}.}
-  {Mandarin AISHELL-1, ST-CMDS and English Eng (Whisper-small). On AISHELL-NE Test (6-layer
-   models), CER drops from \authorrep{9.00\%} (Joint CTC-Transformer), \authorrep{8.73\%} (CLAS)
-   and \authorrep{8.00\%} (CBA) to \authorrep{6.92\%}, while NE-CER drops from
-   \authorrep{14.03\%} / \authorrep{13.12\%} / \authorrep{9.44\%} to \authorrep{4.21\%}
-   (\authorrep{55.4\%} relative reduction over CBA; dropping $r_u$ raises NE-CER to
-   \authorrep{5.27\%}). CopyNE$\dagger$ reaches \authorrep{5.03\%} CER on AISHELL Test and
-   \authorrep{5.05\%} on AISHELL-NE Test (NE-CER not tabulated). Scaling the dictionary
-   to $\times 4$ (+6k noisy NEs) raises 6-layer CopyNE CER to \authorrep{7.66\%} and NE-CER to
-   \authorrep{5.56\%}, while 15\% OOD ($\times 0.85$) raises NE-CER to \authorrep{5.83\%}.
-   On Eng-NE Test with Whisper-small, WER falls from \authorrep{8.71\%} to \authorrep{7.78\%} and
-   NE-WER from \authorrep{26.61\%} to \authorrep{22.09\%}~\cite{lin2024copyne}.}
+  {}
+  % {Mandarin AISHELL-1, ST-CMDS and English Eng (Whisper-small). On AISHELL-NE Test (6-layer
+  %  models), CER drops from \authorrep{9.00\%} (Joint CTC-Transformer), \authorrep{8.73\%} (CLAS)
+  %  and \authorrep{8.00\%} (CBA) to \authorrep{6.92\%}, while NE-CER drops from
+  %  \authorrep{14.03\%} / \authorrep{13.12\%} / \authorrep{9.44\%} to \authorrep{4.21\%}
+  %  (\authorrep{55.4\%} relative reduction over CBA; dropping $r_u$ raises NE-CER to
+  %  \authorrep{5.27\%}). CopyNE$\dagger$ reaches \authorrep{5.03\%} CER on AISHELL Test and
+  %  \authorrep{5.05\%} on AISHELL-NE Test (NE-CER not tabulated). Scaling the dictionary
+  %  to $\times 4$ (+6k noisy NEs) raises 6-layer CopyNE CER to \authorrep{7.66\%} and NE-CER to
+  %  \authorrep{5.56\%}, while 15\% OOD ($\times 0.85$) raises NE-CER to \authorrep{5.83\%}.
+  %  On Eng-NE Test with Whisper-small, WER falls from \authorrep{8.71\%} to \authorrep{7.78\%} and
+  %  NE-WER from \authorrep{26.61\%} to \authorrep{22.09\%}~\cite{lin2024copyne}.}
   {Atomic copying avoids character-level homophone slips inside multi-character names; dynamic JSON
    dictionaries swap cleanly without retraining; public checkpoint and entity manifests enable direct
    reproduction.}
@@ -177,9 +186,10 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
    in Section~\ref{sec:exp}.}
 
 \paperbox{MaLa-ASR: Multimedia-Assisted LLM-Based ASR~\cite{yang2024malaasr}}
-  {Yang et al.\ (Shanghai Jiao Tong Univ.\ \& Alibaba), Proc.\ Interspeech 2024, pp.~2405--2409,
-   rank A. Code in SLAM-LLM at
-   \url{https://github.com/X-LANCE/SLAM-LLM/tree/main/examples/mala_asr_slidespeech}.}
+  {}
+  % {Yang et al.\ (Shanghai Jiao Tong Univ.\ \& Alibaba), Proc.\ Interspeech 2024, pp.~2405--2409,
+  %  rank A. Code in SLAM-LLM at
+  %  \url{https://github.com/X-LANCE/SLAM-LLM/tree/main/examples/mala_asr_slidespeech}.}
   {Pass auxiliary slide keywords (OCR text extracted from presentation video frames) directly inside
    the text instruction prompt of an LLM-based ASR model, leveraging the LLM's language
    understanding without a dedicated bias encoder~\cite{yang2024malaasr}.}
@@ -189,18 +199,19 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
    with optional LoRA adapters (rank 32, 33.6M parameters). Speech embeddings and tokenized prompt
    keywords (``The keywords are \dots'') are concatenated and decoded autoregressively with beam
    size 4~\cite{yang2024malaasr}.}
-  {SlideSpeech L95 (473~h train; dev 5.07~h, test 8.75~h) and S95 (161~h train). On L95 test
-   (Table~1), the SlideSpeech baseline scores \authorrep{12.89\%} WER (\authorrep{12.70\%} B-WER).
-   MaLa-ASR without keywords reaches \authorrep{9.34\%} WER, \authorrep{9.33\%} U-WER,
-   \authorrep{9.52\%} B-WER and \authorrep{90.64\%} recall; prompting with keywords improves test
-   WER to \authorrep{9.14\%}, cuts B-WER to \authorrep{5.47\%} and raises recall to
-   \authorrep{94.87\%} (U-WER \authorrep{9.42\%}), while adding LoRA reaches \authorrep{8.46\%} WER,
-   \authorrep{8.73\%} U-WER, \authorrep{4.89\%} B-WER and \authorrep{95.31\%} recall. Averaged over
-   dev and test, keywords reduce B-WER relatively by \authorrep{46.0\%} on L95 and \authorrep{44.2\%}
-   on S95. A keyword-trained model remains stable when keywords are absent at test time
-   (\authorrep{9.47\%} test WER vs.\ \authorrep{9.34\%}), whereas zero-shot keyword prompting without
-   matching training degrades (\authorrep{9.64\%}); prior-utterance text history brings no gain
-   (\authorrep{9.38\%})~\cite{yang2024malaasr}.}
+  {}
+  % {SlideSpeech L95 (473~h train; dev 5.07~h, test 8.75~h) and S95 (161~h train). On L95 test
+  %  (Table~1), the SlideSpeech baseline scores \authorrep{12.89\%} WER (\authorrep{12.70\%} B-WER).
+  %  MaLa-ASR without keywords reaches \authorrep{9.34\%} WER, \authorrep{9.33\%} U-WER,
+  %  \authorrep{9.52\%} B-WER and \authorrep{90.64\%} recall; prompting with keywords improves test
+  %  WER to \authorrep{9.14\%}, cuts B-WER to \authorrep{5.47\%} and raises recall to
+  %  \authorrep{94.87\%} (U-WER \authorrep{9.42\%}), while adding LoRA reaches \authorrep{8.46\%} WER,
+  %  \authorrep{8.73\%} U-WER, \authorrep{4.89\%} B-WER and \authorrep{95.31\%} recall. Averaged over
+  %  dev and test, keywords reduce B-WER relatively by \authorrep{46.0\%} on L95 and \authorrep{44.2\%}
+  %  on S95. A keyword-trained model remains stable when keywords are absent at test time
+  %  (\authorrep{9.47\%} test WER vs.\ \authorrep{9.34\%}), whereas zero-shot keyword prompting without
+  %  matching training degrades (\authorrep{9.64\%}); prior-utterance text history brings no gain
+  %  (\authorrep{9.38\%})~\cite{yang2024malaasr}.}
   {Minimal architecture overhead (15.7M trainable projector parameters on frozen speech/LLM
    backbones); large relative B-WER reduction with little U-WER degradation; safe fallback when
    keywords are unavailable.}
@@ -210,32 +221,31 @@ Below we review the foundational B1 milestone (CLAS, 2018) and two qualifying re
   {Illustrates Group~B2 prompt-based contextualization and directly motivates Group~D1 shortlisting
    (BR-ASR, RECAST) when vocabularies exceed a single slide's keyword budget.}
 
-\paragraph{Comparing B1 and B2.} Dedicated B1 modules~\cite{pundak2018,lin2024copyne} keep total model
-size compact (tens to a few hundred million parameters) and couple dictionary representations with
-decoder states, whereas B2 prompt-based Speech-LLMs~\cite{yang2024malaasr} trade 7B-scale compute for
-strong zero-engineering textual integration. Both sub-groups assume contextual training and suffer when
-fed thousands of irrelevant entries---a pattern confirmed by our CopyNE scaling sweep
-(Section~\ref{sec:exp}). For Vietnamese, we found no B1/B2 contextual-ASR benchmark in recent top
-venues; because Mandarin and Vietnamese share monosyllabic structure and dense homophone confusion,
-the AISHELL-1 findings on CopyNE are directly informative for Vietnamese named entities.
+% \paragraph{Comparing B1 and B2.} Dedicated B1 modules~\cite{pundak2018,lin2024copyne} keep total model
+% size compact (tens to a few hundred million parameters) and couple dictionary representations with
+% decoder states, whereas B2 prompt-based Speech-LLMs~\cite{yang2024malaasr} trade 7B-scale compute for
+% strong zero-engineering textual integration. Both sub-groups assume contextual training and suffer when
+% fed thousands of irrelevant entries---a pattern confirmed by our CopyNE scaling sweep
+% (Section~\ref{sec:exp}). For Vietnamese, we found no B1/B2 contextual-ASR benchmark in recent top
+% venues; because Mandarin and Vietnamese share monosyllabic structure and dense homophone confusion,
+% the AISHELL-1 findings on CopyNE are directly informative for Vietnamese named entities.
 
 \subsection{Group C: Post-recognition Correction}\label{sec:group-c}
-In a GTC tutorial clip, greedy ASR wrote \emph{pie torch} for \emph{pytorch}.
-All three Group C methods revise a first-pass transcript. The unit of correction ranges
+In the Group C methods, a first-pass transcript is revised. The unit of correction ranges
 from a time-aligned word to a marked entity span or a complete utterance.
 
 \begingroup
 % Keep each paper's evidence and trade-offs together within the Group C survey.
 \renewcommand{\paperbox}[8]{%
   \subsubsection{#1}
-  \noindent\emph{#2}\par\nopagebreak[3]
+  % \noindent\emph{#2}\par\nopagebreak[3]
   \noindent\textbf{Method.} #3 #4\par
   \noindent\textbf{Evidence.} #5\par
   \noindent\textbf{Strength and limit.} #6 #7\par
   \noindent\textbf{Project relevance.} #8\par
 }
 \paperbox{CTC-based Word Spotter (CTC-WS)~\cite{andrusenko2024ctcws}}
-  {Andrusenko et al., Interspeech 2024 (A), pp.~757--761.}
+  % {Andrusenko et al., Interspeech 2024 (A), pp.~757--761.}
   {Find a listed word in the audio and replace the transcript at that time.}
   {Search a graph of list entries against frame-level CTC scores. A token bonus favours
    matching paths. Compare each completed match with the overlapping greedy words before merging.}
@@ -247,7 +257,7 @@ from a time-aligned word to a marked entity span or a complete utterance.
    affect rare and ordinary words (Section~\ref{sec:ctc-ablation}).}
 
 \paperbox{Generative Annotation for ASR Named Entity Correction~\cite{luo2025genannotation}}
-  {Luo et al., EMNLP 2025 (A*), pp.~20824--20835.}
+  % {Luo et al., EMNLP 2025 (A*), pp.~20824--20835.}
   {Retrieve a name by sound, then identify which words in the transcript it should replace.}
   {Index synthesized pronunciations. A trained decoder uses the audio, retrieved names
    and transcript to mark the mistaken span or return an empty match.}
@@ -275,22 +285,22 @@ from a time-aligned word to a marked entity span or a complete utterance.
    also gives the corrector scope to change words outside the entity.}
   {This motivates checking ordinary-word errors when reporting gains on target words.}
 
-\paragraph{Choosing the unit of correction.}
-DARAG can revise words anywhere in the utterance.
-CTC-WS locates an edit in time using acoustic scores. Generative annotation locates it
-in the transcript after retrieving a candidate. Both can introduce an error when the
-original words are correct. On AISHELL, the character error rate outside names moved
-from \authorrep{10.00\%} to \authorrep{10.01\%} with SS+GL~\cite{luo2025genannotation}.
-This distinction motivates reporting errors on ordinary words alongside target-word
-errors in our ablation. GTC WER counts errors across all words, whereas AISHELL NE-CER
-counts character errors within names, so their reductions cannot rank the two methods.
-\endgroup
+% \paragraph{Choosing the unit of correction.}
+% DARAG can revise words anywhere in the utterance.
+% CTC-WS locates an edit in time using acoustic scores. Generative annotation locates it
+% in the transcript after retrieving a candidate. Both can introduce an error when the
+% original words are correct. On AISHELL, the character error rate outside names moved
+% from \authorrep{10.00\%} to \authorrep{10.01\%} with SS+GL~\cite{luo2025genannotation}.
+% This distinction motivates reporting errors on ordinary words alongside target-word
+% errors in our ablation. GTC WER counts errors across all words, whereas AISHELL NE-CER
+% counts character errors within names, so their reductions cannot rank the two methods.
+% \endgroup
 
 \subsection{Group D: Bias Retrieval}
 
 \subsubsection{BR-ASR: Efficient and Scalable Bias Retrieval Framework for Contextual Biasing ASR in Speech LLM}
-BR-ASR~\cite{gong2025brasr} was presented by Gong et al.\ at Interspeech 2025 (rank A, pp.~4043--4047) and belongs to
-Group D1 (bias retrieval). The authors do not release code.
+% BR-ASR~\cite{gong2025brasr} was presented by Gong et al.\ at Interspeech 2025 (rank A, pp.~4043--4047) and belongs to
+% Group D1 (bias retrieval). The authors do not release code.
 
 \paragraph{Problem.} A speech LLM can use a list of rare words (names, product terms) if the list is written in its prompt.
 But a long list does not scale: Prompt-Qwen-Audio already collapses at 500 words (B-WER \authorrep{32.1}/\authorrep{39.1}).
@@ -338,38 +348,38 @@ together with the speech features $H$ to produce the transcript.}\label{fig:bras
 \paragraph{Why it is different.} Earlier filters such as CTC-filter select words from a first-pass hypothesis, so a word missing from the N-best list can never be recovered.
 BR-ASR searches with the audio itself. Compared with RECAST, it uses one vector per utterance, which is simple and fast but loses the position of a word.
 
-\paragraph{Contributions.} Each contribution below is linked to the result it improves (Table~\ref{tab:brasr}).
-\begin{enumerate}
-  \item \textbf{Audio-to-word contrastive retrieval.} Candidates are retrieved from the speech itself, using the frozen encoders of the speech LLM, instead of from a CTC hypothesis.
-    This avoids the irrecoverable error of CTC-filter when the correct word is missing from the N-best list, and it replaces a long prompt by a short one.
-    \emph{Effect:} at $N{=}2000$, B-WER on test-clean/other falls from \authorrep{8.4}/\authorrep{18.4} (no bias) to \authorrep{2.8}/\authorrep{7.1},
-    better than the previous best, USTR-CT (\authorrep{3.0}/\authorrep{7.6}), while WER also improves.
-  \item \textbf{Dynamic homophone curriculum.} Hard negatives from near-sounding words are introduced with increasing difficulty on a sigmoid schedule, so the retriever learns to separate words that sound alike.
-    \emph{Effect:} on test-other, homophone confusions in the top-50 fall from \authorrep{91.3\%} to \authorrep{58.4\%}, and B-WER improves from \authorrep{7.9} to \authorrep{7.1}.
-  \item \textbf{Decoupled, plug-and-play retrieval.} Because retrieval is separate from decoding, the ASR model is not retrained, words are added or removed by updating the index,
-    and the same retriever fits several backbones.
-    \emph{Effect:} growing the list from 2k to 200k words raises B-WER only from \authorrep{9.9} to \authorrep{12.8}, at \authorrep{20\,ms} per query on an RTX~4090.
-\end{enumerate}
+% \paragraph{Contributions.} Each contribution below is linked to the result it improves (Table~\ref{tab:brasr}).
+% \begin{enumerate}
+%   \item \textbf{Audio-to-word contrastive retrieval.} Candidates are retrieved from the speech itself, using the frozen encoders of the speech LLM, instead of from a CTC hypothesis.
+%     This avoids the irrecoverable error of CTC-filter when the correct word is missing from the N-best list, and it replaces a long prompt by a short one.
+%     \emph{Effect:} at $N{=}2000$, B-WER on test-clean/other falls from \authorrep{8.4}/\authorrep{18.4} (no bias) to \authorrep{2.8}/\authorrep{7.1},
+%     better than the previous best, USTR-CT (\authorrep{3.0}/\authorrep{7.6}), while WER also improves.
+%   \item \textbf{Dynamic homophone curriculum.} Hard negatives from near-sounding words are introduced with increasing difficulty on a sigmoid schedule, so the retriever learns to separate words that sound alike.
+%     \emph{Effect:} on test-other, homophone confusions in the top-50 fall from \authorrep{91.3\%} to \authorrep{58.4\%}, and B-WER improves from \authorrep{7.9} to \authorrep{7.1}.
+%   \item \textbf{Decoupled, plug-and-play retrieval.} Because retrieval is separate from decoding, the ASR model is not retrained, words are added or removed by updating the index,
+%     and the same retriever fits several backbones.
+%     \emph{Effect:} growing the list from 2k to 200k words raises B-WER only from \authorrep{9.9} to \authorrep{12.8}, at \authorrep{20\,ms} per query on an RTX~4090.
+% \end{enumerate}
 
-\begin{table}[h]
-\centering\footnotesize
-\begin{tabularx}{\textwidth}{@{}l X c c@{}}
-\toprule
-\textbf{Contribution} & \textbf{Setting} & \textbf{WER} & \textbf{B-WER} \\
-\midrule
-Baseline & Qwen-Audio, no bias & \authorrep{2.0}/\authorrep{4.2} & \authorrep{8.4}/\authorrep{18.4} \\
-Audio retrieval & Prompt-Qwen-Audio + BR, $N{=}2000$ & \authorrep{1.2}/\authorrep{2.8} & \authorrep{2.8}/\authorrep{7.1} \\
-Prior SOTA & USTR-CT, $N{=}2000$ & \authorrep{2.2}/\authorrep{5.8} & \authorrep{3.0}/\authorrep{7.6} \\
-\midrule
-No curriculum & Textual, attn.\ pooling (other) & \authorrep{3.0} & \authorrep{7.9} \\
-Curriculum & Textual, attn.\ pooling (other) & \authorrep{2.8} & \authorrep{7.1} \\
-\midrule
-Scale & BiasEncoder-Qwen-Audio, 2k $\to$ 200k (other) & -- & \authorrep{9.9}$\to$\authorrep{12.8} \\
-\bottomrule
-\end{tabularx}
-\caption{Key results of BR-ASR on LibriSpeech (test-clean/test-other unless marked; all numbers author-reported). With the curriculum, homophone recall in the top-50 drops from
-\authorrep{91.3\%} to \authorrep{58.4\%} (lower is better). Retrieval over 200k entries takes \authorrep{20\,ms} on an RTX~4090.}\label{tab:brasr}
-\end{table}
+% \begin{table}[h]
+% \centering\footnotesize
+% \begin{tabularx}{\textwidth}{@{}l X c c@{}}
+% \toprule
+% \textbf{Contribution} & \textbf{Setting} & \textbf{WER} & \textbf{B-WER} \\
+% \midrule
+% Baseline & Qwen-Audio, no bias & \authorrep{2.0}/\authorrep{4.2} & \authorrep{8.4}/\authorrep{18.4} \\
+% Audio retrieval & Prompt-Qwen-Audio + BR, $N{=}2000$ & \authorrep{1.2}/\authorrep{2.8} & \authorrep{2.8}/\authorrep{7.1} \\
+% Prior SOTA & USTR-CT, $N{=}2000$ & \authorrep{2.2}/\authorrep{5.8} & \authorrep{3.0}/\authorrep{7.6} \\
+% \midrule
+% No curriculum & Textual, attn.\ pooling (other) & \authorrep{3.0} & \authorrep{7.9} \\
+% Curriculum & Textual, attn.\ pooling (other) & \authorrep{2.8} & \authorrep{7.1} \\
+% \midrule
+% Scale & BiasEncoder-Qwen-Audio, 2k $\to$ 200k (other) & -- & \authorrep{9.9}$\to$\authorrep{12.8} \\
+% \bottomrule
+% \end{tabularx}
+% \caption{Key results of BR-ASR on LibriSpeech (test-clean/test-other unless marked; all numbers author-reported). With the curriculum, homophone recall in the top-50 drops from
+% \authorrep{91.3\%} to \authorrep{58.4\%} (lower is better). Retrieval over 200k entries takes \authorrep{20\,ms} on an RTX~4090.}\label{tab:brasr}
+% \end{table}
 
 \paragraph{Discussion.} BR-ASR scales to very large lists at low latency and improves three different backbones, but it has limits.
 One vector per utterance must be close to several words and loses position information, and the paper does not analyze multi-word sentences.
@@ -377,8 +387,8 @@ Evaluation uses only LibriSpeech with random rare-word distractors, hard negativ
 CTC-filter is small (B-WER \authorrep{4.2}/\authorrep{9.3} vs.\ \authorrep{4.4}/\authorrep{10.0}).
 
 \subsubsection{RECAST: Retrieval-Augmented Contextual ASR via Decoder-State Keyword Spotting}
-RECAST~\cite{mittal2025recast} was presented by Mittal, Sarawagi and Jyothi in Findings of EMNLP 2025 (rank A*, pp.~3780--3793)
-and belongs to Group D1 (bias retrieval). Code: \texttt{github.com/}\allowbreak\texttt{AshishMittal/}\allowbreak\texttt{Recast}.
+% RECAST~\cite{mittal2025recast} was presented by Mittal, Sarawagi and Jyothi in Findings of EMNLP 2025 (rank A*, pp.~3780--3793)
+% and belongs to Group D1 (bias retrieval). Code: \texttt{github.com/}\allowbreak\texttt{AshishMittal/}\allowbreak\texttt{Recast}.
 
 \paragraph{Problem.} Contextual biasing gives the recognizer a list of rare words (names, places, drug names) that may appear in the audio.
 With thousands of words the list is too long for a prompt, and a long list makes the model worse, not better.
@@ -426,54 +436,54 @@ than to every other token, including the hard negatives. Keywords for training a
 Phonetic baselines (Soundex, Metaphone) and BM25 match the first-pass \emph{text} of Whisper, so they fail when that text is already wrong;
 RECAST searches with the decoder state instead.
 
-\paragraph{Contributions.} Each contribution is linked to the result it improves (Tables~\ref{tab:recast} and~\ref{tab:recast-abl}).
-\begin{enumerate}
-  \item \textbf{Decoder-state contrastive retriever.} Audio and text tokens are aligned in a shared space using the ASR decoder itself, with no keyword audio and no change to the backbone.
-    \emph{Effect:} with $\hat{\mathcal{T}}{=}20$ it beats Soundex, Metaphone, Double Metaphone, NYSIIS and BM25, as well as WFST rescoring and PRISM;
-    on Location (small), Recall@50 is \authorrep{82.5} against \authorrep{75.0} for Double Metaphone, and E-WER is \authorrep{17.2} against \authorrep{20.3}.
-  \item \textbf{Token-level tracking and ranking.} Matching subword tokens and chaining them into spans tolerates tokenization mismatches, and the length-scaled, position-diverse ranker selects the shortlist.
-    \emph{Effect:} scaled distance plus positional diversity lowers E-WER on Location (small) from \authorrep{18.6} to \authorrep{17.2} (Table~\ref{tab:recast-abl}).
-  \item \textbf{Generalization across domains, models and languages.} The retriever is trained only on LibriSpeech, yet works on four out-of-domain sets with up to 4{,}000 keywords,
-    on Hindi, and with Phi-4 and GPT-4o-mini.
-    \emph{Effect:} the real-time factor stays between \authorrep{0.013} and \authorrep{0.015} from 1k to over 4k keywords.
-\end{enumerate}
+% \paragraph{Contributions.} Each contribution is linked to the result it improves (Tables~\ref{tab:recast} and~\ref{tab:recast-abl}).
+% \begin{enumerate}
+%   \item \textbf{Decoder-state contrastive retriever.} Audio and text tokens are aligned in a shared space using the ASR decoder itself, with no keyword audio and no change to the backbone.
+%     \emph{Effect:} with $\hat{\mathcal{T}}{=}20$ it beats Soundex, Metaphone, Double Metaphone, NYSIIS and BM25, as well as WFST rescoring and PRISM;
+%     on Location (small), Recall@50 is \authorrep{82.5} against \authorrep{75.0} for Double Metaphone, and E-WER is \authorrep{17.2} against \authorrep{20.3}.
+%   \item \textbf{Token-level tracking and ranking.} Matching subword tokens and chaining them into spans tolerates tokenization mismatches, and the length-scaled, position-diverse ranker selects the shortlist.
+%     \emph{Effect:} scaled distance plus positional diversity lowers E-WER on Location (small) from \authorrep{18.6} to \authorrep{17.2} (Table~\ref{tab:recast-abl}).
+%   \item \textbf{Generalization across domains, models and languages.} The retriever is trained only on LibriSpeech, yet works on four out-of-domain sets with up to 4{,}000 keywords,
+%     on Hindi, and with Phi-4 and GPT-4o-mini.
+%     \emph{Effect:} the real-time factor stays between \authorrep{0.013} and \authorrep{0.015} from 1k to over 4k keywords.
+% \end{enumerate}
 
-\begin{table}[h]
-\centering\footnotesize
-\begin{tabularx}{\textwidth}{@{}l X c c@{}}
-\toprule
-\textbf{Row} & \textbf{Setting} & \textbf{Recall@50} & \textbf{WER / E-WER} \\
-\midrule
-Baseline & Whisper large-v2, Location (small) & \authorrep{53.7} & \authorrep{19.6}/\authorrep{37.7} \\
-Phonetic & Double Metaphone, Location (small) & \authorrep{75.0} & \authorrep{12.9}/\authorrep{20.3} \\
-Retriever & RECAST $\hat{\mathcal{T}}{=}20$, Location (small) & \textbf{\authorrep{82.5}} & \textbf{\authorrep{11.5}/\authorrep{17.2}} \\
-\midrule
-Baseline & Whisper large-v2, Drugs & \authorrep{16.1} & \authorrep{16.5}/\authorrep{74.8} \\
-Retriever & RECAST $\hat{\mathcal{T}}{=}20$, Drugs & \authorrep{55.3} & \authorrep{12.3}/\authorrep{49.6} \\
-\midrule
-Baseline & Whisper, LibriSpeech test-other, 1k distractors & \authorrep{79.5} & \authorrep{6.7}/\authorrep{10.6} \\
-Retriever & RECAST $\hat{\mathcal{T}}{=}20$, test-other & \authorrep{88.0} & \authorrep{5.4}/\authorrep{7.8} \\
-\bottomrule
-\end{tabularx}
-\caption{Key results of RECAST (all numbers author-reported). Location and Drugs belong to the entity-rich PRISM benchmark;
-the downstream model is Whisper large-v2 with the retrieved keywords in the prompt.}\label{tab:recast}
-\end{table}
+% \begin{table}[h]
+% \centering\footnotesize
+% \begin{tabularx}{\textwidth}{@{}l X c c@{}}
+% \toprule
+% \textbf{Row} & \textbf{Setting} & \textbf{Recall@50} & \textbf{WER / E-WER} \\
+% \midrule
+% Baseline & Whisper large-v2, Location (small) & \authorrep{53.7} & \authorrep{19.6}/\authorrep{37.7} \\
+% Phonetic & Double Metaphone, Location (small) & \authorrep{75.0} & \authorrep{12.9}/\authorrep{20.3} \\
+% Retriever & RECAST $\hat{\mathcal{T}}{=}20$, Location (small) & \textbf{\authorrep{82.5}} & \textbf{\authorrep{11.5}/\authorrep{17.2}} \\
+% \midrule
+% Baseline & Whisper large-v2, Drugs & \authorrep{16.1} & \authorrep{16.5}/\authorrep{74.8} \\
+% Retriever & RECAST $\hat{\mathcal{T}}{=}20$, Drugs & \authorrep{55.3} & \authorrep{12.3}/\authorrep{49.6} \\
+% \midrule
+% Baseline & Whisper, LibriSpeech test-other, 1k distractors & \authorrep{79.5} & \authorrep{6.7}/\authorrep{10.6} \\
+% Retriever & RECAST $\hat{\mathcal{T}}{=}20$, test-other & \authorrep{88.0} & \authorrep{5.4}/\authorrep{7.8} \\
+% \bottomrule
+% \end{tabularx}
+% \caption{Key results of RECAST (all numbers author-reported). Location and Drugs belong to the entity-rich PRISM benchmark;
+% the downstream model is Whisper large-v2 with the retrieved keywords in the prompt.}\label{tab:recast}
+% \end{table}
 
-\begin{table}[h]
-\centering\footnotesize
-\begin{tabularx}{\textwidth}{@{}l X c c@{}}
-\toprule
-\textbf{Ablation} & \textbf{Variant} & \textbf{Location (small) E-WER} & \textbf{Drugs Recall@50} \\
-\midrule
-Ranker & average distance & \authorrep{18.6} & -- \\
-Ranker & scaled distance + positional diversity & \textbf{\authorrep{17.2}} & -- \\
-\midrule
-Hard negatives & $\mathcal{N}{=}0$ & \authorrep{18.3} & \authorrep{40.20} \\
-Hard negatives & $\mathcal{N}{=}10$ & \textbf{\authorrep{17.2}} & \textbf{\authorrep{55.34}} \\
-\bottomrule
-\end{tabularx}
-\caption{Ablations of RECAST (author-reported). Hard negatives matter most on Drugs, where phonetically similar distractors are common.}\label{tab:recast-abl}
-\end{table}
+% \begin{table}[h]
+% \centering\footnotesize
+% \begin{tabularx}{\textwidth}{@{}l X c c@{}}
+% \toprule
+% \textbf{Ablation} & \textbf{Variant} & \textbf{Location (small) E-WER} & \textbf{Drugs Recall@50} \\
+% \midrule
+% Ranker & average distance & \authorrep{18.6} & -- \\
+% Ranker & scaled distance + positional diversity & \textbf{\authorrep{17.2}} & -- \\
+% \midrule
+% Hard negatives & $\mathcal{N}{=}0$ & \authorrep{18.3} & \authorrep{40.20} \\
+% Hard negatives & $\mathcal{N}{=}10$ & \textbf{\authorrep{17.2}} & \textbf{\authorrep{55.34}} \\
+% \bottomrule
+% \end{tabularx}
+% \caption{Ablations of RECAST (author-reported). Hard negatives matter most on Drugs, where phonetically similar distractors are common.}\label{tab:recast-abl}
+% \end{table}
 
 \paragraph{Discussion.} RECAST scales to thousands of keywords at near-constant latency, needs no keyword audio, and transfers to Hindi, where
 phonetic baselines do not apply (E-WER falls by \authorrep{12.7\%} at $E_{\max}{=}2$ and \authorrep{19.5\%} at $E_{\max}{=}3$). Selecting a short list also protects LLMs:
@@ -482,30 +492,30 @@ The authors list three limits: it needs an encoder--decoder ASR model (CTC and R
 it is a two-pass pipeline, and it is tested only up to 4k keywords.
 In addition, on the Names set it only matches the best phonetic baseline in recall, and Vietnamese is not evaluated, so its subword tokenization may behave differently, as the authors observe for Hindi.
 
-\subsection{Comparison}
-Table~\ref{tab:survey} compares when the vocabulary enters recognition. GTC word error
-and AISHELL named-entity character error use different corpora and scoring units.
-\begin{table}[h]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}l c l >{\raggedright\arraybackslash}p{.13\linewidth}
-  >{\raggedright\arraybackslash}p{.15\linewidth} >{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Paper} & \textbf{Group} & \textbf{Venue/Year} & \textbf{Needs training?} & \textbf{Streaming?} & \textbf{Main pros/cons} \\
-\midrule
-Zhao et al.~\cite{zhao2019} & A & Interspeech 2019 & No (FST built per list) & Not specified & Simple, model-agnostic; needs tuned $\lambda$ and context prefixes \\
-Le et al.~\cite{le2021triebias} & A & Interspeech 2021 & Deep biasing: yes; WFST: no & Yes & Strong and small, but deep biasing degrades on long lists \\
-CopyNE~\cite{lin2024copyne} & B1 & ACL 2024 & Yes & No (offline beam search) &
-  Copies complete names; large distractor lists and non-NE false alarms hurt accuracy. \\
-MaLa-ASR~\cite{yang2024malaasr} & B2 & Interspeech 2024 & Yes (projector / LoRA) & No (offline LLM) &
-  Uses slide OCR keywords in LLM prompt; strong B-WER drop; high 7B inference cost. \\
-CTC-WS~\cite{andrusenko2024ctcws} & C & Interspeech 2024 & No & Offline merge &
-  Fast local edits. Needs a CTC head. \\
-Luo et al.~\cite{luo2025genannotation} & C & EMNLP 2025 & Yes & Per segment &
-  Handles changes of script. Needs an entity index. \\
-BR-ASR~\cite{gong2025brasr} & D & Interspeech 2025 & Yes & Per utterance &
-  Shortlists relevant names. Missing names cannot be passed to the recognizer. \\
-\bottomrule
-\end{tabularx}
-\caption{Comparison of the surveyed methods.}\label{tab:survey}
-\end{table}
+% \subsection{Comparison}
+% Table~\ref{tab:survey} compares when the vocabulary enters recognition. GTC word error
+% and AISHELL named-entity character error use different corpora and scoring units.
+% \begin{table}[h]
+% \centering\small
+% \setlength{\tabcolsep}{4pt}
+% \begin{tabularx}{\textwidth}{@{}l c l >{\raggedright\arraybackslash}p{.13\linewidth}
+%   >{\raggedright\arraybackslash}p{.15\linewidth} >{\raggedright\arraybackslash}X@{}}
+% \toprule
+% \textbf{Paper} & \textbf{Group} & \textbf{Venue/Year} & \textbf{Needs training?} & \textbf{Streaming?} & \textbf{Main pros/cons} \\
+% \midrule
+% Zhao et al.~\cite{zhao2019} & A & Interspeech 2019 & No (FST built per list) & Not specified & Simple, model-agnostic; needs tuned $\lambda$ and context prefixes \\
+% Le et al.~\cite{le2021triebias} & A & Interspeech 2021 & Deep biasing: yes; WFST: no & Yes & Strong and small, but deep biasing degrades on long lists \\
+% CopyNE~\cite{lin2024copyne} & B1 & ACL 2024 & Yes & No (offline beam search) &
+%   Copies complete names; large distractor lists and non-NE false alarms hurt accuracy. \\
+% MaLa-ASR~\cite{yang2024malaasr} & B2 & Interspeech 2024 & Yes (projector / LoRA) & No (offline LLM) &
+%   Uses slide OCR keywords in LLM prompt; strong B-WER drop; high 7B inference cost. \\
+% CTC-WS~\cite{andrusenko2024ctcws} & C & Interspeech 2024 & No & Offline merge &
+%   Fast local edits. Needs a CTC head. \\
+% Luo et al.~\cite{luo2025genannotation} & C & EMNLP 2025 & Yes & Per segment &
+%   Handles changes of script. Needs an entity index. \\
+% BR-ASR~\cite{gong2025brasr} & D & Interspeech 2025 & Yes & Per utterance &
+%   Shortlists relevant names. Missing names cannot be passed to the recognizer. \\
+% \bottomrule
+% \end{tabularx}
+% \caption{Comparison of the surveyed methods.}\label{tab:survey}
+% \end{table}
